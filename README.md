@@ -6,18 +6,18 @@ CopperWave is a pure-Rust + WGSL full-wave solver built on `wgpu` 31 (Vulkan bac
 It targets the Intel Arc B580 (12 GB, 456 GB/s) and any Vulkan 1.2+ GPU — no CUDA, no
 proprietary runtimes, no per-seat licence.
 
-> **Status: Stage 7 complete (staging build).** Stage 1 delivered the GPU Yee-grid core and
-> benchmark CLI; Stage 2 added face-only Roden-Gedney CFS-CPML and lumped ports; Stage 3
-> added the zero-dependency `copperwave-kicad` parser/voxelizer; Stage 4 added signed x/y/z
-> ports, S-parameter extraction, Touchstone v1.1 export, two benchmark boards and a real
-> openEMS 0.37.0 comparison; Stage 5 added chunked 2D/3D rendering and GIF/WebM/MP4 assets;
-> Stage 6 completed the 10-page IEEEtran whitepaper (`paper/copperwave.pdf`, 587,988 B) with
-> JSON-synchronized metrics; Stage 7 finalized the static site (19,658 B HTML+CSS, zero JS,
-> favicon/social meta, responsive 1280/768/390 px layouts), added GitHub Pages/Cloudflare
-> deployment scaffolding and corrected paper errata. Live deployment and physical VNA
-> validation remain pending credentials/lab access (see
-> [`site/DEPLOYMENT.md`](site/DEPLOYMENT.md) and
-> [`docs/STAGE_PROMPTS.md`](docs/STAGE_PROMPTS.md)).
+> **Status: Stage 7 complete — live on GitHub Pages.** Stage 1 delivered the GPU Yee-grid
+> core and benchmark CLI; Stage 2 added face-only Roden-Gedney CFS-CPML and lumped ports;
+> Stage 3 added the zero-dependency `copperwave-kicad` parser/voxelizer; Stage 4 added
+> signed x/y/z ports, S-parameter extraction, Touchstone v1.1 export, two benchmark boards
+> and a real openEMS 0.37.0 comparison; Stage 5 added chunked 2D/3D rendering and GIF/WebM/MP4
+> assets; Stage 6 completed the 10-page IEEEtran whitepaper (`paper/copperwave.pdf`,
+> 588,010 B); Stage 7 finalized the static site (19,705 B HTML+CSS, zero JS, favicon/social
+> meta, responsive 1280/768/390 px layouts), corrected paper errata and deployed it live:
+> **<https://adalex-dev.github.io/CopperWave/>** (repo:
+> <https://github.com/AdaLEX-dev/CopperWave>). Physical VNA validation remains future lab
+> work; see [`site/DEPLOYMENT.md`](site/DEPLOYMENT.md) and
+> [`docs/STAGE_PROMPTS.md`](docs/STAGE_PROMPTS.md).
 
 ---
 
@@ -430,7 +430,7 @@ CopperWave/
 │       ├── ez-slice.png           # Stage 1 PEC slice (kept as fallback)
 │       ├── wave-loop.{gif,webm,mp4}  # Stage 5 looping CPML wave clip
 │       ├── wave-poster.png        # Stage 5 640x640 poster
-│       └── copperwave.pdf         # compiled whitepaper (10 pages, 587,988 B)
+│       └── copperwave.pdf         # compiled whitepaper (10 pages, 588,010 B)
 ├── .github/workflows/pages.yml    # GitHub Pages configure/upload/deploy workflow
 ├── docs/
 │   ├── STAGE_PROMPTS.md           # self-contained prompts for Stages 2–7
@@ -688,16 +688,19 @@ assuming `V = R I`.
   `wave-loop.mp4` 174,582 B, `wave-poster.png` 301,772 B; 3D 960×540 multi-slice test
   120 frames in 2.97 s raster.
 - Stage 6/7 whitepaper and site: `paper/build.ps1` compiles the 10-page, 588 KB IEEEtran
-  PDF (587,988 B) with Tectonic 0.17.0 (`paper/copperwave.log`: 0 undefined
+  PDF (588,010 B) with Tectonic 0.17.0 (`paper/copperwave.log`: 0 undefined
   references/citations, 0 overfull boxes, 0 `\tbd{}`/`[TBD]` markers; only benign Times
   font-shape/underfull warnings); `paper/generated_metrics.tex` has 248 macros synchronized
   from JSON; PDF copied to `site/assets/copperwave.pdf`. Final `index.html` + `style.css`
-  = **19,658 B** (<20,000, 342 B headroom), zero JavaScript, favicon + OpenGraph/Twitter
+  = **19,705 B** (<20,000, 295 B headroom), zero JavaScript, favicon + OpenGraph/Twitter
   tags, all internal links/assets HTTP 200, and Playwright Chromium checks at 1280/768/390
   px found zero page overflow; contrast ratios meet WCAG AA (≥4.5:1 text) and focus
   outlines are 2 px copper. Deployment files (`site/.nojekyll`, `_headers`, `robots.txt`,
-  `sitemap.xml`, `DEPLOYMENT.md`, `.github/workflows/pages.yml`) are staged; no Git remote,
-  `gh` or `wrangler` credentials exist on this host, so live deployment remains pending.
+  `sitemap.xml`, `DEPLOYMENT.md`, `.github/workflows/pages.yml`) are committed, the repo is
+  pushed to `https://github.com/AdaLEX-dev/CopperWave` (`main`), and GitHub Pages is live at
+  `https://adalex-dev.github.io/CopperWave/` (workflow run success; all live assets verified
+  200 and byte-identical to local). `gh` 2.108.0, Node.js 26.15.1 and Wrangler 4.176.0 are
+  installed; Wrangler/Cloudflare is not authenticated (GitHub Pages is the live target).
 - CPML GPU-vs-CPU reference: all six fields match a direct full-grid scalar CPML reference
   on an 18×16×12 grid with FR-4 and PEC blocks crossing/inside CPML, tolerance 3 × 10⁻⁵.
 - 3D CPML reflection test: 40³ CPML box (10-cell layer) vs 80³ PEC reference, 8 GHz pulse,
@@ -715,9 +718,9 @@ assuming `V = R I`.
   number comes from `paper/generated_metrics.tex` via `paper/scripts/sync_metrics.py`, and
   `paper/build.ps1` rebuilds the PDF with Tectonic (or pdflatex/latexmk) and syncs the site copy.
 - [`site/index.html`](site/index.html) + [`site/style.css`](site/style.css) — deployable
-  zero-JS research-lab landing page (19,658 B < 20 KB) with the looping `<video>` wave clip
+  zero-JS research-lab landing page (19,705 B < 20 KB) with the looping `<video>` wave clip
   (WebM/MP4, GIF/poster fallback), real openEMS speed-ups, honest −0.66 GHz voxel note,
-  favicon/social meta, hero/footer PDF links and staged roadmap.
+  favicon/social meta, hero/footer PDF links and live roadmap.
 - [`site/DEPLOYMENT.md`](site/DEPLOYMENT.md) — exact local validation, GitHub Pages,
   Cloudflare Pages (`wrangler pages deploy site`), custom-domain, cache-purge and
   post-deploy checks.
@@ -725,7 +728,7 @@ assuming `V = R I`.
   section layout, palette and deployment blueprint.
 - [`docs/STAGE_PROMPTS.md`](docs/STAGE_PROMPTS.md) — copy-paste prompts for Stages 2–7
   (Stage 6 and Stage 7 prompts refreshed with final paper/PDF, exact asset sizes, current
-  19,658-byte site state and the 342-byte headroom).
+  19,705-byte site state and the 295-byte headroom).
 - [`benchmarks/README.md`](benchmarks/README.md) — Stage 1/2 runners, Stage 3 fixtures, Stage 4
   board/openEMS results, tool-bundle discovery and Stage 5 render asset notes.
 - [`crates/copperwave-kicad/README.md`](crates/copperwave-kicad/README.md) — parser/voxelizer

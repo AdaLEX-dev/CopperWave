@@ -8,7 +8,7 @@ GitHub Pages deployment is published from `main` by
 - **Repository:** <https://github.com/AdaLEX-dev/CopperWave>
 - **Whitepaper PDF:** `site/assets/copperwave.pdf` (10 pages)
 - **Code budget:** `index.html` + `style.css` strictly under 20,000 bytes
-  (current totals are recorded in the release verification notes).
+  (current totals: 11,111 B + 8,594 B = 19,705 B, 295 B headroom).
 
 `robots.txt`, `sitemap.xml` and the OpenGraph/Twitter image URLs point to the
 GitHub Pages origin. If a custom domain such as `copperwave.dev` is added

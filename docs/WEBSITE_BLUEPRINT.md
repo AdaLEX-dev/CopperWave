@@ -22,7 +22,7 @@ site/
     ├── wave-loop.mp4          # Stage 5: H.264 fallback for Safari/iOS (175 KB)
     ├── wave-loop.gif          # Stage 5: pure-Rust fixed-palette fallback (2.06 MB, infinite loop)
     ├── wave-poster.png        # Stage 5: peak-energy 640x640 PNG poster (302 KB)
-    └── copperwave.pdf         # Stage 6/7: compiled 10-page whitepaper (587,988 B)
+    └── copperwave.pdf         # Stage 6/7: compiled 10-page whitepaper (588,010 B)
 ```
 
 Deployment roots:
@@ -37,10 +37,10 @@ Deployment roots:
 
 | Asset | Stage 7 now | Budget at Stage 7 |
 |---|---:|---:|
-| `index.html` | 11,064 B | includes favicon/OG/Twitter tags + GIF link |
+| `index.html` | 11,111 B | includes favicon/OG/Twitter tags + GIF link |
 | `style.css` | 8,594 B | AA-contrast colors + square video sizing |
-| **HTML + CSS** | **19,658 B** | **< 20,000 B uncompressed (342 B headroom)** |
-| Media/PDF assets | wave clip + 10-page PDF (587,988 B) | loaded separately; not counted in code budget |
+| **HTML + CSS** | **19,705 B** | **< 20,000 B uncompressed (295 B headroom)** |
+| Media/PDF assets | wave clip + 10-page PDF (588,010 B) | loaded separately; not counted in code budget |
 
 No npm, no framework, no analytics, no cookies, no external requests. Stage 7 verifies
 `index.html` + `style.css` ≤ 20,000 bytes and records the byte counts in the deployment log.
