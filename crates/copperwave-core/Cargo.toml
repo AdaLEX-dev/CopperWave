@@ -1,0 +1,19 @@
+[package]
+name = "copperwave-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "GPU Yee-grid FDTD solver, WGSL kernels and material indexing for CopperWave"
+keywords = ["fdtd", "electromagnetics", "wgpu", "vulkan", "simulation"]
+categories = ["science", "simulation"]
+
+[dependencies]
+wgpu = { version = "31", default-features = false, features = ["vulkan", "wgsl", "std"] }
+bytemuck = { version = "1.25", features = ["derive"] }
+pollster = "1.0"
+rustfft = "6.4"
+thiserror = "2.0"

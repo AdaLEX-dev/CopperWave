@@ -1,0 +1,73 @@
+{
+  "schema": "copperwave.board.v1",
+  "name": "microstrip_50ohm",
+  "title": "50-ohm microstrip thru line (0.1-10 GHz)",
+  "class": "interconnect",
+  "board": "microstrip_50ohm.kicad_pcb",
+  "description": "20 x 10 mm four-layer board with a 0.43 mm wide microstrip over a solid In1.Cu ground plane across a 0.25 mm FR-4 prepreg and two vertical edge-launch 50-ohm lumped ports.",
+  "stackup": {
+    "layers": [
+      {"name": "F.Cu", "kind": "copper", "thickness_mm": 0.035},
+      {"name": "dielectric 1", "kind": "dielectric", "thickness_mm": 0.25, "epsilon_r": 4.4, "loss_tangent": 0.02},
+      {"name": "In1.Cu", "kind": "copper", "thickness_mm": 0.035},
+      {"name": "dielectric 2", "kind": "dielectric", "thickness_mm": 1.2, "epsilon_r": 4.4, "loss_tangent": 0.02},
+      {"name": "B.Cu", "kind": "copper", "thickness_mm": 0.035}
+    ]
+  },
+  "outline_mm": {"x": [100.0, 120.0], "y": [100.0, 110.0]},
+  "simulation": {
+    "cell_mm": 0.25,
+    "air_margin_cells": 4,
+    "cpml_cells": 10,
+    "boundary": "cpml",
+    "courant": 0.95,
+    "warmup_steps": 16,
+    "steps": 8000,
+    "frequency_ghz": 5.0,
+    "tau_steps": 140.0,
+    "amplitude": 1.0
+  },
+  "ports": [
+    {
+      "name": "P1",
+      "kicad_xy_mm": [101.125, 105.125],
+      "layer": "dielectric 1",
+      "orientation": "+z",
+      "z0_ohm": 50.0,
+      "gap_cells": 1,
+      "role": "input vertical edge-launch port between F.Cu trace and In1.Cu ground"
+    },
+    {
+      "name": "P2",
+      "kicad_xy_mm": [118.875, 105.125],
+      "layer": "dielectric 1",
+      "orientation": "+z",
+      "z0_ohm": 50.0,
+      "gap_cells": 1,
+      "role": "output vertical edge-launch port between F.Cu trace and In1.Cu ground"
+    }
+  ],
+  "frequency_sweep": {
+    "start_ghz": 0.1,
+    "stop_ghz": 10.0,
+    "points": 101
+  },
+  "analysis": {
+    "target_impedance_ohm": 50.0,
+    "trace_width_mm": 0.43,
+    "microstrip_height_mm": 0.25,
+    "epsilon_r": 4.4,
+    "sweep": "0.1-10 GHz",
+    "metrics": ["S11", "S21", "S12", "S22"]
+  },
+  "openems": {
+    "mesh_cell_mm": 0.25,
+    "pml_cells": 8,
+    "port_gap_mm": 0.25,
+    "reference_planes_mm": {
+      "P1": {"axis": "z", "xy": [101.125, 105.125], "z": [0.0, 0.25]},
+      "P2": {"axis": "z", "xy": [118.875, 105.125], "z": [0.0, 0.25]}
+    },
+    "port_mapping": "Both solvers use a vertical z-directed 50-ohm lumped port between the F.Cu trace (at 0.25 mm above the In1.Cu ground) and the solid In1.Cu ground plane. KiCad y-down is flipped to simulation y-up; the stackup above In1.Cu is a 0.25 mm FR-4 prepreg on a 1.2 mm FR-4 core. openEMS uses the physical 0.43 mm trace width and 0.25 mm height; CopperWave's conservative 0.25 mm voxelizer snaps the trace to two cells (0.50 mm) on the 0.25 mm grid."
+  }
+}

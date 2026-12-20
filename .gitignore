@@ -1,0 +1,28 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Local benchmark/debug artifacts
+/artifacts/
+*.ppm
+benchmarks/results/openems/tmp_*/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+
+# LaTeX intermediates (the final PDF is published deliberately)
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.bbl
+paper/*.blg
+paper/*.synctex.gz
+paper/*.fls
+paper/*.fdb_latexmk
+
+# Python cache
+__pycache__/
+*.pyc

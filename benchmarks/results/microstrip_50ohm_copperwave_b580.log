@@ -1,0 +1,144 @@
+===== run 1/3 =====
+$ F:\CopperWave-master\target\release\copperwave.exe --board F:\CopperWave-master\benchmarks\boards\microstrip_50ohm\microstrip_50ohm.kicad_pcb --port-map F:\CopperWave-master\benchmarks\boards\microstrip_50ohm\board.json --ports 2 --excite-port all --boundary cpml --cpml-cells 10 --cell-mm 0.25 --board-margin-cells 4 --courant 0.95 --steps 8000 --warmup 16 --frequency-ghz 5.0 --tau-steps 140.0 --amplitude 1.0 --freq-start-ghz 0.1 --freq-stop-ghz 10.0 --freq-points 101 --touchstone-format ri --touchstone F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580.s2p --out F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580_ez.ppm --voxel-out F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580_voxel.ppm
+CopperWave v0.1.0 - Stage 4 multi-port S-parameter simulation
+Adapter            : Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]
+Boundary           : CPML 10 cells/face (m=3, R0=1.0e-8, kappa_max=5.0, alpha_max=0.050 S/m) | 24 face-only psi slabs, 4.23 MiB psi + 3.0 KiB LUT
+Board              : F:\CopperWave-master\benchmarks\boards\microstrip_50ohm\microstrip_50ohm.kicad_pcb
+Board outline      : KiCad mm x=[100.000, 120.000], y=[100.000, 110.000], 1 loop(s), stackup=parsed
+Voxelization       : cell=0.250 mm, air=4 cells, CPML-margin=10 cells, board offset=(14, 14, 14), span=(80, 40, 9), grid=108x68x37, padded=128x70x39, copper fill=1.32%
+Stackup layers     : F.Cu[22..23] copper 0.035mm/1z | dielectric 1[21..22] FR-4 0.250mm/1z eps_r=4.40 | In1.Cu[20..21] copper 0.035mm/1z | dielectric 2[15..20] FR-4 1.200mm/5z eps_r=4.40 | B.Cu[14..15] copper 0.035mm/1z
+Voxel counts       : vacuum=248944 FR-4=19184 PEC=3600 total=271728
+Warnings           : 2
+  ! 3 copper layer(s) are thinner than cell size 0.250 mm; each snapped to 1 z cell (conservative overfill)
+  ! 4 via/through-hole drill hole(s) are not resolved at cell size 0.250 mm (hole radius <= conservative margin); conservatively filled as solid PEC barrels
+Material slice     : z=22 (F.Cu), 108x68, 22046 B -> F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580_voxel.ppm [vacuum=6960 FR-4=0 PEC=384]
+Port map           : 2 port(s), 0 gap cell(s) cleared to non-copper port material
+  P1               : cell=(18, 33, 21), orient=+z, Z0=50.0 ohm, layer=dielectric 1, kicad=(101.125, 105.125) mm
+  P2               : cell=(89, 33, 21), orient=+z, Z0=50.0 ohm, layer=dielectric 1, kicad=(118.875, 105.125) mm
+Grid               : 108 x 68 x 37 = 271728 active cells
+Padded layout      : 128 x 70 x 39 = 349440 cells/field (+28.6% padding), row stride 512 B, interior offset 32 B
+Device memory      : 14.37 MiB total = 6 x 1.33 MiB FP32 fields + 66.3 KiB packed 2-bit materials + 2004.0 KiB params (8016 slots x 256 B) + 4.23 MiB face-only CPML psi + 3.0 KiB CPML LUT + 125.2 KiB port V/I + 0.5 KiB port table
+Discretization     : dx = 0.250 mm, dt = 0.4574 ps, CFL S = 0.950, ce_base = 206.630, ch = 0.001456
+Excitation         : Gaussian-modulated Thevenin pulse, f0 = 5.000 GHz, tau = 140.0 steps, t0 = 420.0 steps, Vs amplitude = 1.000 V
+Excitation FFT     : 16384-point FFT, peak = 5.157 GHz, -3 dB band = [2.669, 7.873] GHz, DC/peak = -118.4 dB
+Warm-up            : 16 steps in 1.985 ms per excitation run (excluded from timing, zero source)
+Excitations        : 2 run(s) over 2 port(s), 8000 timed steps each
+  P1 excited : 446.712 ms, 4866.27 MCells/s, peak |V| = 2.4741e-1 V, peak |I| = 8.6474e-3 A
+  P2 excited : 448.941 ms, 4842.12 MCells/s, peak |V| = 2.4079e-1 V, peak |I| = 8.8823e-3 A
+
+Benchmark          : 2 excitation(s) x 8000 timesteps = 16000 steps, 4347648000 cell-updates
+Wall-clock time    : 0.895653 s (895.653 ms total timed GPU time across 2 excitation run(s))
+Throughput         : 4854.16 MCells/s
+Effective traffic  : 48.25 B/cell/step (6 FP32 fields read+written, 2-bit material) = 209.774 GB
+Effective bandwidth: 234.21 GB/s (51.36% of 456 GB/s Arc B580 peak)
+
+S-parameters       : 2-port, 101 points, 0.100-10.000 GHz, Z0 = 50.0 ohm, valid columns 202/202, low-energy columns 0
+S11 |dB|            : min = -33.92 at 2.575 GHz, max = -2.40 at 10.000 GHz (101 valid points)
+S21 |dB|            : min = -3.76 at 10.000 GHz, max = -0.00 at 2.575 GHz (101 valid points)
+S12 |dB|            : min = -3.76 at 10.000 GHz, max = -0.00 at 2.575 GHz (101 valid points)
+S22 |dB|            : min = -35.13 at 2.575 GHz, max = -2.41 at 10.000 GHz (101 valid points)
+Return-loss dip    : S11 = -33.92 dB at 2.575 GHz
+Passivity          : PASS (max column power = 1.0047 at 8.020 GHz on port 1; tolerance 0.020)
+Reciprocity        : PASS (max |S21-S12| = 0.00148 at 8.416 GHz, RMS = 0.00052, samples 101; tolerance 0.050)
+Touchstone         : F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580.s2p (RI Touchstone v1.1 s2p 2-port, 14855 bytes)
+
+Mid-plane Ez slice : k = 18, 108 x 68, min = -1.59998e-4, max = 1.32981e-4, max|Ez| = 1.59998e-4, RMS = 2.32054e-5
+Wrote              : F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580_ez.ppm (P6 binary PPM, 22046 bytes)
+
+
+===== run 2/3 =====
+$ F:\CopperWave-master\target\release\copperwave.exe --board F:\CopperWave-master\benchmarks\boards\microstrip_50ohm\microstrip_50ohm.kicad_pcb --port-map F:\CopperWave-master\benchmarks\boards\microstrip_50ohm\board.json --ports 2 --excite-port all --boundary cpml --cpml-cells 10 --cell-mm 0.25 --board-margin-cells 4 --courant 0.95 --steps 8000 --warmup 16 --frequency-ghz 5.0 --tau-steps 140.0 --amplitude 1.0 --freq-start-ghz 0.1 --freq-stop-ghz 10.0 --freq-points 101 --touchstone-format ri --touchstone F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580.s2p --out F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580_ez.ppm --voxel-out F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580_voxel.ppm
+CopperWave v0.1.0 - Stage 4 multi-port S-parameter simulation
+Adapter            : Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]
+Boundary           : CPML 10 cells/face (m=3, R0=1.0e-8, kappa_max=5.0, alpha_max=0.050 S/m) | 24 face-only psi slabs, 4.23 MiB psi + 3.0 KiB LUT
+Board              : F:\CopperWave-master\benchmarks\boards\microstrip_50ohm\microstrip_50ohm.kicad_pcb
+Board outline      : KiCad mm x=[100.000, 120.000], y=[100.000, 110.000], 1 loop(s), stackup=parsed
+Voxelization       : cell=0.250 mm, air=4 cells, CPML-margin=10 cells, board offset=(14, 14, 14), span=(80, 40, 9), grid=108x68x37, padded=128x70x39, copper fill=1.32%
+Stackup layers     : F.Cu[22..23] copper 0.035mm/1z | dielectric 1[21..22] FR-4 0.250mm/1z eps_r=4.40 | In1.Cu[20..21] copper 0.035mm/1z | dielectric 2[15..20] FR-4 1.200mm/5z eps_r=4.40 | B.Cu[14..15] copper 0.035mm/1z
+Voxel counts       : vacuum=248944 FR-4=19184 PEC=3600 total=271728
+Warnings           : 2
+  ! 3 copper layer(s) are thinner than cell size 0.250 mm; each snapped to 1 z cell (conservative overfill)
+  ! 4 via/through-hole drill hole(s) are not resolved at cell size 0.250 mm (hole radius <= conservative margin); conservatively filled as solid PEC barrels
+Material slice     : z=22 (F.Cu), 108x68, 22046 B -> F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580_voxel.ppm [vacuum=6960 FR-4=0 PEC=384]
+Port map           : 2 port(s), 0 gap cell(s) cleared to non-copper port material
+  P1               : cell=(18, 33, 21), orient=+z, Z0=50.0 ohm, layer=dielectric 1, kicad=(101.125, 105.125) mm
+  P2               : cell=(89, 33, 21), orient=+z, Z0=50.0 ohm, layer=dielectric 1, kicad=(118.875, 105.125) mm
+Grid               : 108 x 68 x 37 = 271728 active cells
+Padded layout      : 128 x 70 x 39 = 349440 cells/field (+28.6% padding), row stride 512 B, interior offset 32 B
+Device memory      : 14.37 MiB total = 6 x 1.33 MiB FP32 fields + 66.3 KiB packed 2-bit materials + 2004.0 KiB params (8016 slots x 256 B) + 4.23 MiB face-only CPML psi + 3.0 KiB CPML LUT + 125.2 KiB port V/I + 0.5 KiB port table
+Discretization     : dx = 0.250 mm, dt = 0.4574 ps, CFL S = 0.950, ce_base = 206.630, ch = 0.001456
+Excitation         : Gaussian-modulated Thevenin pulse, f0 = 5.000 GHz, tau = 140.0 steps, t0 = 420.0 steps, Vs amplitude = 1.000 V
+Excitation FFT     : 16384-point FFT, peak = 5.157 GHz, -3 dB band = [2.669, 7.873] GHz, DC/peak = -118.4 dB
+Warm-up            : 16 steps in 1.581 ms per excitation run (excluded from timing, zero source)
+Excitations        : 2 run(s) over 2 port(s), 8000 timed steps each
+  P1 excited : 446.688 ms, 4866.53 MCells/s, peak |V| = 2.4741e-1 V, peak |I| = 8.6474e-3 A
+  P2 excited : 468.843 ms, 4636.57 MCells/s, peak |V| = 2.4079e-1 V, peak |I| = 8.8823e-3 A
+
+Benchmark          : 2 excitation(s) x 8000 timesteps = 16000 steps, 4347648000 cell-updates
+Wall-clock time    : 0.915532 s (915.532 ms total timed GPU time across 2 excitation run(s))
+Throughput         : 4748.77 MCells/s
+Effective traffic  : 48.25 B/cell/step (6 FP32 fields read+written, 2-bit material) = 209.774 GB
+Effective bandwidth: 229.13 GB/s (50.25% of 456 GB/s Arc B580 peak)
+
+S-parameters       : 2-port, 101 points, 0.100-10.000 GHz, Z0 = 50.0 ohm, valid columns 202/202, low-energy columns 0
+S11 |dB|            : min = -33.92 at 2.575 GHz, max = -2.40 at 10.000 GHz (101 valid points)
+S21 |dB|            : min = -3.76 at 10.000 GHz, max = -0.00 at 2.575 GHz (101 valid points)
+S12 |dB|            : min = -3.76 at 10.000 GHz, max = -0.00 at 2.575 GHz (101 valid points)
+S22 |dB|            : min = -35.13 at 2.575 GHz, max = -2.41 at 10.000 GHz (101 valid points)
+Return-loss dip    : S11 = -33.92 dB at 2.575 GHz
+Passivity          : PASS (max column power = 1.0047 at 8.020 GHz on port 1; tolerance 0.020)
+Reciprocity        : PASS (max |S21-S12| = 0.00148 at 8.416 GHz, RMS = 0.00052, samples 101; tolerance 0.050)
+Touchstone         : F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580.s2p (RI Touchstone v1.1 s2p 2-port, 14855 bytes)
+
+Mid-plane Ez slice : k = 18, 108 x 68, min = -1.59998e-4, max = 1.32981e-4, max|Ez| = 1.59998e-4, RMS = 2.32054e-5
+Wrote              : F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580_ez.ppm (P6 binary PPM, 22046 bytes)
+
+
+===== run 3/3 =====
+$ F:\CopperWave-master\target\release\copperwave.exe --board F:\CopperWave-master\benchmarks\boards\microstrip_50ohm\microstrip_50ohm.kicad_pcb --port-map F:\CopperWave-master\benchmarks\boards\microstrip_50ohm\board.json --ports 2 --excite-port all --boundary cpml --cpml-cells 10 --cell-mm 0.25 --board-margin-cells 4 --courant 0.95 --steps 8000 --warmup 16 --frequency-ghz 5.0 --tau-steps 140.0 --amplitude 1.0 --freq-start-ghz 0.1 --freq-stop-ghz 10.0 --freq-points 101 --touchstone-format ri --touchstone F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580.s2p --out F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580_ez.ppm --voxel-out F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580_voxel.ppm
+CopperWave v0.1.0 - Stage 4 multi-port S-parameter simulation
+Adapter            : Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]
+Boundary           : CPML 10 cells/face (m=3, R0=1.0e-8, kappa_max=5.0, alpha_max=0.050 S/m) | 24 face-only psi slabs, 4.23 MiB psi + 3.0 KiB LUT
+Board              : F:\CopperWave-master\benchmarks\boards\microstrip_50ohm\microstrip_50ohm.kicad_pcb
+Board outline      : KiCad mm x=[100.000, 120.000], y=[100.000, 110.000], 1 loop(s), stackup=parsed
+Voxelization       : cell=0.250 mm, air=4 cells, CPML-margin=10 cells, board offset=(14, 14, 14), span=(80, 40, 9), grid=108x68x37, padded=128x70x39, copper fill=1.32%
+Stackup layers     : F.Cu[22..23] copper 0.035mm/1z | dielectric 1[21..22] FR-4 0.250mm/1z eps_r=4.40 | In1.Cu[20..21] copper 0.035mm/1z | dielectric 2[15..20] FR-4 1.200mm/5z eps_r=4.40 | B.Cu[14..15] copper 0.035mm/1z
+Voxel counts       : vacuum=248944 FR-4=19184 PEC=3600 total=271728
+Warnings           : 2
+  ! 3 copper layer(s) are thinner than cell size 0.250 mm; each snapped to 1 z cell (conservative overfill)
+  ! 4 via/through-hole drill hole(s) are not resolved at cell size 0.250 mm (hole radius <= conservative margin); conservatively filled as solid PEC barrels
+Material slice     : z=22 (F.Cu), 108x68, 22046 B -> F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580_voxel.ppm [vacuum=6960 FR-4=0 PEC=384]
+Port map           : 2 port(s), 0 gap cell(s) cleared to non-copper port material
+  P1               : cell=(18, 33, 21), orient=+z, Z0=50.0 ohm, layer=dielectric 1, kicad=(101.125, 105.125) mm
+  P2               : cell=(89, 33, 21), orient=+z, Z0=50.0 ohm, layer=dielectric 1, kicad=(118.875, 105.125) mm
+Grid               : 108 x 68 x 37 = 271728 active cells
+Padded layout      : 128 x 70 x 39 = 349440 cells/field (+28.6% padding), row stride 512 B, interior offset 32 B
+Device memory      : 14.37 MiB total = 6 x 1.33 MiB FP32 fields + 66.3 KiB packed 2-bit materials + 2004.0 KiB params (8016 slots x 256 B) + 4.23 MiB face-only CPML psi + 3.0 KiB CPML LUT + 125.2 KiB port V/I + 0.5 KiB port table
+Discretization     : dx = 0.250 mm, dt = 0.4574 ps, CFL S = 0.950, ce_base = 206.630, ch = 0.001456
+Excitation         : Gaussian-modulated Thevenin pulse, f0 = 5.000 GHz, tau = 140.0 steps, t0 = 420.0 steps, Vs amplitude = 1.000 V
+Excitation FFT     : 16384-point FFT, peak = 5.157 GHz, -3 dB band = [2.669, 7.873] GHz, DC/peak = -118.4 dB
+Warm-up            : 16 steps in 1.652 ms per excitation run (excluded from timing, zero source)
+Excitations        : 2 run(s) over 2 port(s), 8000 timed steps each
+  P1 excited : 446.635 ms, 4867.12 MCells/s, peak |V| = 2.4741e-1 V, peak |I| = 8.6474e-3 A
+  P2 excited : 477.566 ms, 4551.88 MCells/s, peak |V| = 2.4079e-1 V, peak |I| = 8.8823e-3 A
+
+Benchmark          : 2 excitation(s) x 8000 timesteps = 16000 steps, 4347648000 cell-updates
+Wall-clock time    : 0.924201 s (924.201 ms total timed GPU time across 2 excitation run(s))
+Throughput         : 4704.22 MCells/s
+Effective traffic  : 48.25 B/cell/step (6 FP32 fields read+written, 2-bit material) = 209.774 GB
+Effective bandwidth: 226.98 GB/s (49.78% of 456 GB/s Arc B580 peak)
+
+S-parameters       : 2-port, 101 points, 0.100-10.000 GHz, Z0 = 50.0 ohm, valid columns 202/202, low-energy columns 0
+S11 |dB|            : min = -33.92 at 2.575 GHz, max = -2.40 at 10.000 GHz (101 valid points)
+S21 |dB|            : min = -3.76 at 10.000 GHz, max = -0.00 at 2.575 GHz (101 valid points)
+S12 |dB|            : min = -3.76 at 10.000 GHz, max = -0.00 at 2.575 GHz (101 valid points)
+S22 |dB|            : min = -35.13 at 2.575 GHz, max = -2.41 at 10.000 GHz (101 valid points)
+Return-loss dip    : S11 = -33.92 dB at 2.575 GHz
+Passivity          : PASS (max column power = 1.0047 at 8.020 GHz on port 1; tolerance 0.020)
+Reciprocity        : PASS (max |S21-S12| = 0.00148 at 8.416 GHz, RMS = 0.00052, samples 101; tolerance 0.050)
+Touchstone         : F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580.s2p (RI Touchstone v1.1 s2p 2-port, 14855 bytes)
+
+Mid-plane Ez slice : k = 18, 108 x 68, min = -1.59998e-4, max = 1.32981e-4, max|Ez| = 1.59998e-4, RMS = 2.32054e-5
+Wrote              : F:\CopperWave-master\benchmarks\results\microstrip_50ohm_copperwave_b580_ez.ppm (P6 binary PPM, 22046 bytes)
+
+

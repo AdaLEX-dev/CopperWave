@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://adalex-dev.github.io/CopperWave/sitemap.xml

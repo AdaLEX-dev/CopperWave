@@ -1,0 +1,31 @@
+{
+  "schema": "copperwave.stage2.port_validation.v1",
+  "generated_utc": "2026-12-20T23:05:00+00:00",
+  "source": "cargo test -p copperwave-core --test gpu_port -- --nocapture",
+  "two_port_cpml": {
+    "driven_peak_current_a": 0.000678006,
+    "matched_peak_current_a": 5.99214e-7,
+    "driven_max_identity_error_a": 1.644e-9,
+    "matched_max_identity_error_a": 5.684e-14,
+    "driven_rms_v_decay_db": 152.7,
+    "matched_rms_v_decay_db": 70.7,
+    "matched_rms_i_decay_db": 68.3
+  },
+  "oriented_xyz": [
+    {
+      "orientation": "+x",
+      "peak_current_a": 0.00132242,
+      "max_identity_error_a": 5.239e-10
+    },
+    {
+      "orientation": "-y",
+      "peak_current_a": 1.35597e-5,
+      "max_identity_error_a": 9.095e-13
+    },
+    {
+      "orientation": "-z",
+      "peak_current_a": 2.46976e-6,
+      "max_identity_error_a": 2.274e-13
+    }
+  ]
+}

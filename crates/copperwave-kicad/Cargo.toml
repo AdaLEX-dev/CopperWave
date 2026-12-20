@@ -1,0 +1,15 @@
+[package]
+name = "copperwave-kicad"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Zero-dependency KiCad 10/11 .kicad_pcb S-expression parser and conservative 3D voxelizer for CopperWave"
+keywords = ["kicad", "pcb", "fdtd", "voxelizer", "eda"]
+categories = ["science", "simulation", "parser-implementations"]
+
+[dependencies]
+copperwave-core = { path = "../copperwave-core" }

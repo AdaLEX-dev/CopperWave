@@ -1,0 +1,65 @@
+{
+  "schema": "copperwave.board.v1",
+  "name": "meander_2g4",
+  "title": "2.4 GHz ISM meander monopole antenna (1-4 GHz)",
+  "class": "antenna",
+  "board": "meander_2g4.kicad_pcb",
+  "description": "24 x 20 mm four-layer FR-4 board with an In1.Cu ground plane occupying the lower half, a 50-ohm microstrip feed, a four-arm F.Cu meander monopole in the 10 mm ground clearance region and an integrated F.Cu/In1.Cu metal-insulator-metal series capacitor for 50-ohm impedance matching at 2.4 GHz. One vertical 50-ohm lumped port feeds the line at the bottom board edge.",
+  "stackup": {
+    "layers": [
+      {"name": "F.Cu", "kind": "copper", "thickness_mm": 0.035},
+      {"name": "dielectric 1", "kind": "dielectric", "thickness_mm": 0.25, "epsilon_r": 4.4, "loss_tangent": 0.02},
+      {"name": "In1.Cu", "kind": "copper", "thickness_mm": 0.035},
+      {"name": "dielectric 2", "kind": "dielectric", "thickness_mm": 1.2, "epsilon_r": 4.4, "loss_tangent": 0.02},
+      {"name": "B.Cu", "kind": "copper", "thickness_mm": 0.035}
+    ]
+  },
+  "outline_mm": {"x": [200.0, 224.0], "y": [200.0, 220.0]},
+  "simulation": {
+    "cell_mm": 0.25,
+    "air_margin_cells": 4,
+    "cpml_cells": 10,
+    "boundary": "cpml",
+    "courant": 0.95,
+    "warmup_steps": 16,
+    "steps": 60000,
+    "frequency_ghz": 2.0,
+    "tau_steps": 250.0,
+    "amplitude": 1.0
+  },
+  "ports": [
+    {
+      "name": "P1",
+      "kicad_xy_mm": [212.125, 218.875],
+      "layer": "dielectric 1",
+      "orientation": "+z",
+      "z0_ohm": 50.0,
+      "gap_cells": 1,
+      "role": "50-ohm vertical feed port between the F.Cu microstrip and In1.Cu ground"
+    }
+  ],
+  "frequency_sweep": {
+    "start_ghz": 1.0,
+    "stop_ghz": 4.0,
+    "points": 151
+  },
+  "analysis": {
+    "target_impedance_ohm": 50.0,
+    "target_frequency_ghz": 2.4,
+    "feed_trace_width_mm": 0.43,
+    "meander_trace_width_mm": 0.5,
+    "microstrip_height_mm": 0.25,
+    "ground_clearance_mm": 10.0,
+    "matching": "MIM series capacitor: F.Cu top plate (1.5 x 0.25 mm zone merged with the 0.43 mm feed trace) over an isolated In1.Cu bottom plate (4.75 x 4.0 mm) across the 0.25 mm prepreg, connected by a 0.3 mm via.",
+    "sweep": "1-4 GHz",
+    "metrics": ["S11", "resonance_ghz", "resonance_dip_db"]
+  },
+  "openems": {
+    "mesh_cell_mm": 0.25,
+    "pml_cells": 8,
+    "reference_planes_mm": {
+      "P1": {"axis": "z", "xy": [212.125, 218.875], "z": [0.0, 0.25]}
+    },
+    "port_mapping": "Both solvers use a vertical z-directed 50-ohm lumped port between the F.Cu feed trace and the In1.Cu ground plane at the bottom board edge. The ground plane ends at y=210.05 mm and the meander monopole occupies the 10 mm ground-clearance region above it (KiCad y-down, flipped to simulation y-up). The openEMS model reproduces the same top/bottom MIM capacitor plates, isolation void and antenna-via connection; CopperWave's conservative 0.25 mm voxelizer dilates traces and via rings to whole cells."
+  }
+}

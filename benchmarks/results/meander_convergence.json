@@ -1,0 +1,32 @@
+{
+  "schema": "copperwave.stage4.convergence.v1",
+  "generated_utc": "2026-12-20T23:05:00+00:00",
+  "board": "meander_2g4",
+  "method": "same 124x108x37 CPML-10 board and 151-point 1-4 GHz sweep, varying only the number of timed steps",
+  "runs": [
+    {
+      "steps": 30000,
+      "s11_at_2p4ghz_db": -26.64,
+      "dip_frequency_ghz": 2.4,
+      "dip_db": -26.64,
+      "touchstone": "artifacts/meander_conv_30000.s1p",
+      "wall_s": 2.953925
+    },
+    {
+      "steps": 60000,
+      "s11_at_2p4ghz_db": -20.437,
+      "dip_frequency_ghz": 2.4,
+      "dip_db": -20.437,
+      "touchstone": "benchmarks/results/meander_2g4_copperwave_b580.s1p",
+      "wall_s": 5.737856
+    },
+    {
+      "steps": 90000,
+      "s11_at_2p4ghz_db": -20.08,
+      "dip_frequency_ghz": 2.4,
+      "dip_db": -20.08,
+      "touchstone": "artifacts/meander_conv_90000.s1p",
+      "wall_s": 9.237494
+    }
+  ]
+}

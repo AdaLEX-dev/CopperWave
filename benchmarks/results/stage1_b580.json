@@ -1,0 +1,136 @@
+{
+  "schema": "copperwave.stage1.benchmark.v1",
+  "generated_utc": "2026-12-20T19:37:46+00:00",
+  "command": [
+    "F:\\CopperWave-master\\target\\release\\copperwave.exe",
+    "--warmup",
+    "16"
+  ],
+  "host": {
+    "system": "Windows",
+    "release": "11",
+    "machine": "AMD64",
+    "python": "3.15.2"
+  },
+  "traffic_model_bytes_per_cell_step": 48.25,
+  "peak_bandwidth_gbs": 456.0,
+  "samples": [
+    {
+      "wall_s": 0.085742,
+      "mcells_per_sec": 6114.74,
+      "effective_gbs": 295.04,
+      "percent_peak": 64.7,
+      "traffic_gb": 25.297,
+      "steps": 500,
+      "cell_updates": 524288000,
+      "padded_cells": 1235520,
+      "padding_pct": 17.8,
+      "total_mib": 28.65,
+      "row_stride": 576,
+      "interior_offset": 32,
+      "adapter": "Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]",
+      "warmup_steps": 16
+    },
+    {
+      "wall_s": 0.085688,
+      "mcells_per_sec": 6118.54,
+      "effective_gbs": 295.22,
+      "percent_peak": 64.74,
+      "traffic_gb": 25.297,
+      "steps": 500,
+      "cell_updates": 524288000,
+      "padded_cells": 1235520,
+      "padding_pct": 17.8,
+      "total_mib": 28.65,
+      "row_stride": 576,
+      "interior_offset": 32,
+      "adapter": "Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]",
+      "warmup_steps": 16
+    },
+    {
+      "wall_s": 0.085666,
+      "mcells_per_sec": 6120.17,
+      "effective_gbs": 295.3,
+      "percent_peak": 64.76,
+      "traffic_gb": 25.297,
+      "steps": 500,
+      "cell_updates": 524288000,
+      "padded_cells": 1235520,
+      "padding_pct": 17.8,
+      "total_mib": 28.65,
+      "row_stride": 576,
+      "interior_offset": 32,
+      "adapter": "Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]",
+      "warmup_steps": 16
+    },
+    {
+      "wall_s": 0.083466,
+      "mcells_per_sec": 6281.43,
+      "effective_gbs": 303.08,
+      "percent_peak": 66.46,
+      "traffic_gb": 25.297,
+      "steps": 500,
+      "cell_updates": 524288000,
+      "padded_cells": 1235520,
+      "padding_pct": 17.8,
+      "total_mib": 28.65,
+      "row_stride": 576,
+      "interior_offset": 32,
+      "adapter": "Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]",
+      "warmup_steps": 16
+    },
+    {
+      "wall_s": 0.083496,
+      "mcells_per_sec": 6279.22,
+      "effective_gbs": 302.97,
+      "percent_peak": 66.44,
+      "traffic_gb": 25.297,
+      "steps": 500,
+      "cell_updates": 524288000,
+      "padded_cells": 1235520,
+      "padding_pct": 17.8,
+      "total_mib": 28.65,
+      "row_stride": 576,
+      "interior_offset": 32,
+      "adapter": "Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]",
+      "warmup_steps": 16
+    }
+  ],
+  "summary": {
+    "wall_s": {
+      "min": 0.083466,
+      "median": 0.085666,
+      "mean": 0.0848116,
+      "max": 0.085742,
+      "stdev": 0.0012150270778875682
+    },
+    "mcells_per_sec": {
+      "min": 6114.74,
+      "median": 6120.17,
+      "mean": 6182.82,
+      "max": 6281.43,
+      "stdev": 89.03471148939627
+    },
+    "traffic_gb": {
+      "min": 25.297,
+      "median": 25.297,
+      "mean": 25.297,
+      "max": 25.297,
+      "stdev": 0.0
+    },
+    "effective_gbs": {
+      "min": 295.04,
+      "median": 295.3,
+      "mean": 298.322,
+      "max": 303.08,
+      "stdev": 4.29444059220755
+    },
+    "percent_peak": {
+      "min": 64.7,
+      "median": 64.76,
+      "mean": 65.42,
+      "max": 66.46,
+      "stdev": 0.9405317644821969
+    }
+  }
+}

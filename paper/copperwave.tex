@@ -1,0 +1,1187 @@
+% =============================================================================
+% CopperWave: Vendor-Agnostic GPU 3D FDTD for KiCad PCBs
+% Stage 6 complete manuscript (IEEEtran journal format).
+% Build with Tectonic (recommended): paper/build.ps1
+% All measured numbers come from paper/generated_metrics.tex, regenerated from
+% benchmarks/results/*.json by paper/scripts/sync_metrics.py.
+% =============================================================================
+\documentclass[journal]{IEEEtran}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\makeatletter
+\renewcommand{\verbatim@font}{\footnotesize\ttfamily}
+\makeatother
+
+\input{generated_metrics.tex}
+
+\title{CopperWave: A Vendor-Agnostic GPU 3D FDTD Solver for\\KiCad PCB Electromagnetics}
+
+\author{CopperWave Contributors%
+\thanks{Open-source project. Code, benchmark records, figures and \LaTeX{} sources are distributed with this manuscript; project page: \url{https://github.com/AdaLEX-dev/CopperWave}.}}
+
+\begin{document}
+
+\maketitle
+
+% =============================================================================
+\begin{abstract}
+Full-wave electromagnetic (EM) simulation of printed circuit boards (PCBs) is
+dominated by per-seat commercial licences costing tens of thousands of dollars,
+while the leading open-source alternative, openEMS, is CPU-bound in everyday
+use. We present CopperWave, an open-source, vendor-agnostic 3D finite-difference
+time-domain (FDTD) simulator written in pure Rust and WGSL on the
+\texttt{wgpu}~31 Vulkan backend. CopperWave ingests KiCad 10.x/11.x
+\texttt{.kicad\_pcb} files, voxelizes copper and substrate into a Yee grid with a
+2-bit material mask, and executes coalesced GPU field updates. On a \$250 Intel
+Arc B580 (12\,GB, \PeakBandwidthGBs\,GB/s), the Stage~1 PEC kernel sustains
+\StageOneMCells~MCells/s and \StageOneGBs~GB/s of effective algorithmic traffic
+(\StageOnePct\% of peak) on a
+$\StageOneGridNx\times\StageOneGridNy\times\StageOneGridNz$ grid over
+\StageOneSteps~timesteps in \StageOneMs~ms. Face-only Roden--Gedney CPML runs the
+same grid in \StageTwoMs~ms (\StageTwoMCells~MCells/s, \StageTwoPct\% of peak),
+adds \StageTwoOverheadMiB\,MiB, and achieves $-\CpmlReflectionPeakDb$\,dB peak
+($-\CpmlReflectionRmsDb$\,dB late-window RMS) 3D reflection. Stage~4 adds signed
+$x/y/z$ Thevenin lumped ports, S-parameter extraction and Touchstone v1.1
+export. On the B580, the 50\,$\Omega$ microstrip board ($\MicroGrid$) completes
+in \StageFourMicroMs\,ms with $|S_{11}|=\MicroSOneOneDipDb$\,dB at
+\MicroSOneOneDipGHz\,GHz and $|S_{21}|=\MicroSTwoOneAtTwoPointFourDb$\,dB at
+2.4\,GHz; the meander-monopole board ($\MeanderGrid$) completes in
+\StageFourMeanMs\,ms and resonates at \MeanderSOneOneDipGHz\,GHz with
+$|S_{11}|=\MeanderSOneOneDipDb$\,dB. Against openEMS \OpenemsVersion{} on a
+Ryzen~5~5600 (\OpenemsThreadsLow--\OpenemsThreadsHigh threads), CopperWave is
+$\SpeedupMicro\times$ faster on the microstrip (\OpenemsMicroS\,s vs.\
+\MicroMedianS\,s; RMS $|\Delta S_{21}|=\DeltaSTwoOneMicroRms$\,dB) and
+$\SpeedupMean\times$ faster on the meander (\OpenemsMeanS\,s vs.\
+\MeanderMedianS\,s; RMS $|\Delta S_{11}|=\DeltaSOneOneMeanRms$\,dB), with the
+meander resonance offset of \MeanderShiftGHz\,GHz diagnosed as conservative
+voxel dilation of a 0.5\,mm trace to 1.0\,mm. Stage~5 adds chunked 2D/3D field
+capture and looping GIF/WebM/MP4 assets. Physical VNA measurements have not yet
+been performed and are specified as a validation roadmap; all code, benchmark
+scripts, figures and measured records are openly released.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Finite-difference time-domain (FDTD), computational electromagnetics, GPU
+computing, Vulkan, WGSL, \texttt{wgpu}, KiCad, PCB, S-parameters, open-source EDA.
+\end{IEEEkeywords}
+
+% =============================================================================
+\section{Introduction}
+\label{sec:introduction}
+
+Signal-integrity and RF designers need full-wave answers that circuit simulators
+cannot provide: impedance discontinuities at connectors and layer transitions,
+via stubs, ground-plane splits, crosstalk, and printed-antenna impedance.
+Commercial 3D EM solvers such as Ansys HFSS and Dassault Syst\`emes CST Studio
+Suite are accurate, but a single seat typically costs on the order of
+\$50{,}000, a steep barrier for students, independent developers, small
+companies and open-source hardware projects. openEMS~\cite{openems} is a capable
+open-source FDTD solver with an Octave/MATLAB interface, yet it is CPU-centric:
+its kernels stream field arrays through the memory hierarchy of a few CPU cores,
+leaving the much larger bandwidth of a discrete GPU unused.
+
+CopperWave starts from a different premise: an approximately \$250 consumer GPU
+delivers hundreds of GB/s and enough FP32 throughput to make FDTD
+memory-bandwidth-bound at practical grids. A vendor-agnostic compute API makes
+that hardware reachable without CUDA, and KiCad's S-expression
+\texttt{.kicad\_pcb} format enables a direct board-to-field pipeline. This paper
+reports the formulation, architecture, measured single- and multi-port GPU
+performance, a head-to-head comparison against openEMS \OpenemsVersion{} on two
+KiCad boards, a wave-propagation render exporter, and a concrete physical VNA
+validation roadmap. The ratios $\SpeedupMicro\times$ and $\SpeedupMean\times$
+compare an Arc B580 GPU solve against a \OpenemsThreadsLow--\OpenemsThreadsHigh
+thread Ryzen~5~5600 CPU solve; they are not a power-normalized comparison, and
+simulation-to-simulation agreement is not a substitute for physical measurement.
+
+\subsection{Contributions}
+\begin{enumerate}
+  \item A pure-Rust + WGSL Yee-grid FDTD core on \texttt{wgpu}~31/Vulkan with no
+  CUDA or vendor runtime (Sections~\ref{sec:math}, \ref{sec:gpu}).
+  \item Sector-aligned SoA fields, a 2-bit material mask, dynamic-offset
+  uniforms, and 24-slab face-only CFS-CPML at \StageTwoOverheadMiB\,MiB
+  overhead (Section~\ref{sec:gpu-memory}).
+  \item A zero-dependency KiCad 10/11 parser and conservative 3D voxelizer
+  (Section~\ref{sec:kicad}).
+  \item Signed $x/y/z$ Thevenin ports, \texttt{f64} phasor S-parameters,
+  Touchstone v1.1 export and a completed openEMS comparison at
+  $\SpeedupMicro\times$/$\SpeedupMean\times$
+  (Sections~\ref{sec:ports}, \ref{sec:results-openems}).
+  \item Chunked 2D/3D capture, signed-log rendering, pure-Rust GIF and
+  ffmpeg WebM/MP4 export (Section~\ref{sec:results-render}).
+  \item Open JSON records, auto-synchronized metrics, a static website and a
+  physical VNA validation roadmap (Section~\ref{sec:vna}).
+\end{enumerate}
+
+Section~\ref{sec:related} reviews related work; Sections~\ref{sec:math}
+and~\ref{sec:gpu} give the formulation and GPU engine; Section~\ref{sec:kicad}
+covers KiCad import; Section~\ref{sec:results} reports results and the openEMS
+comparison; Section~\ref{sec:vna} gives the VNA roadmap;
+Sections~\ref{sec:discussion}--\ref{sec:reproducibility} discuss limitations,
+conclude and list reproducible versions and commands.
+
+% =============================================================================
+\section{Background and Related Work}
+\label{sec:related}
+
+\paragraph{FDTD and absorbing boundaries} Yee's 1966 scheme~\cite{yee1966}
+discretizes Maxwell's curl equations on a staggered lattice and updates fields
+in leapfrog time; its explicit local stencil suits data-parallel accelerators
+and its memory footprint scales with grid volume. Taflove and
+Hagness~\cite{taflove2005} and Elsherbeni and Demir~\cite{elsherbeni2016}
+cover formulations, dispersion and applications. For open-region truncation,
+B\'erenger's PML~\cite{berenger1994} and the convolutional PML (CPML) of Roden
+and Gedney~\cite{roden2000} absorb evanescent and grazing waves far better than
+Mur or sponge layers; CopperWave adopts CFS-CPML in Stage~2
+(Section~\ref{sec:cpml}).
+
+\paragraph{openEMS and KiCad} openEMS~\cite{openems} is an open-source FDTD
+solver with Octave/MATLAB scripting, graded rectilinear meshes and the CSXCAD
+geometry stack. It is widely used for antenna and PCB verification but does not
+target Vulkan or \texttt{wgpu}. KiCad~\cite{kicad} stores boards as
+S-expressions; version~10/11 files include stackup, pads, vias, tracks, zones
+and footprints sufficient to build simulation geometry without invoking KiCad.
+
+\paragraph{GPU FDTD and portable compute} Krakiwsky \emph{et
+al.}~\cite{krakiwsky2004} demonstrated GPU FDTD speed-ups, Inman \emph{et
+al.}~\cite{inman2007} added CPML boundaries, Sypek \emph{et
+al.}~\cite{sypek2009} optimized memory access for 3D GPU FDTD, and the gprMax
+CUDA engine of Warren \emph{et al.}~\cite{warren2019} brought GPU acceleration
+to an open-source FDTD package. These systems target CUDA/OpenCL or
+graphics-specific APIs. CopperWave uses \texttt{wgpu}~\cite{wgpu} on
+Vulkan~\cite{vulkan}, running one WGSL kernel set on NVIDIA, AMD, Intel and
+software Vulkan implementations. The W3C WebGPU and WGSL
+specifications~\cite{webgpu,wgsl} standardize portable GPU compute, while
+Touchstone v2.1 (ratified by the IBIS Open Forum in January
+2024)~\cite{touchstone} defines S-parameter interchange; CopperWave writes the
+widely supported v1.1 syntax in \texttt{RI}, \texttt{DB} or \texttt{MA} form.
+
+% =============================================================================
+\section{Mathematical Formulation}
+\label{sec:math}
+
+\subsection{Maxwell's Curl Equations}
+For isotropic, non-magnetic ($\mu_r=1$) regions with relative permittivity
+$\varepsilon_r(\mathbf{r})$, Faraday's and Amp\`ere--Maxwell's laws are
+\begin{align}
+  \mu_0 \frac{\partial \mathbf{H}}{\partial t} &= -\nabla \times \mathbf{E},
+  \label{eq:faraday}\\
+  \varepsilon_0 \varepsilon_r \frac{\partial \mathbf{E}}{\partial t}
+  &= \nabla \times \mathbf{H} - \mathbf{J},
+  \label{eq:ampere}
+\end{align}
+where $\mathbf{E}$ is V/m, $\mathbf{H}$ is A/m and $\mathbf{J}$ is an impressed
+current density including soft sources. Copper is modeled as a perfect electric
+conductor (PEC) with zero internal field; finite conductivity, surface roughness
+and dielectric loss are not yet modeled. FR-4 is a lossless dielectric with
+$\varepsilon_r=4.4$; vacuum has $\varepsilon_r=1$.
+
+\subsection{Yee Grid and Discrete Updates}
+The domain has $N_x\times N_y\times N_z$ cubic cells of edge $\Delta x$. Electric
+components sit on cell edges and magnetic components on cell faces, staggered
+by $\Delta x/2$~\cite{yee1966}. With $E_x^n(i,j,k)$ at time $n\Delta t$ and
+$H_x^{n+1/2}(i,j,k)$ at $(n+\tfrac12)\Delta t$, the explicit updates in
+\texttt{fdtd.wgsl} are
+\begin{align}
+  H_x^{n+\frac12} &= H_x^{n-\frac12} - c_h
+    \bigl[(E_z^{n}(i,j+1,k) - E_z^{n}(i,j,k)) \nonumber\\
+    &\hspace{25mm} - (E_y^{n}(i,j,k+1) - E_y^{n}(i,j,k))\bigr],
+    \label{eq:hx}\\
+  H_y^{n+\frac12} &= H_y^{n-\frac12} - c_h
+    \bigl[(E_x^{n}(i,j,k+1) - E_x^{n}(i,j,k)) \nonumber\\
+    &\hspace{25mm} - (E_z^{n}(i+1,j,k) - E_z^{n}(i,j,k))\bigr],
+    \label{eq:hy}\\
+  H_z^{n+\frac12} &= H_z^{n-\frac12} - c_h
+    \bigl[(E_y^{n}(i+1,j,k) - E_y^{n}(i,j,k)) \nonumber\\
+    &\hspace{25mm} - (E_x^{n}(i,j+1,k) - E_x^{n}(i,j,k))\bigr],
+    \label{eq:hz}
+\end{align}
+and, with $c_e = \Delta t / (\varepsilon_0 \Delta x)$ and $\varepsilon_r$ read
+from the material mask,
+\begin{align}
+  E_x^{n+1} &= E_x^{n} + \frac{c_e}{\varepsilon_r}
+    \bigl[(H_z^{n+\frac12}(i,j,k) - H_z^{n+\frac12}(i,j-1,k)) \nonumber\\
+    &\hspace{18mm} - (H_y^{n+\frac12}(i,j,k) - H_y^{n+\frac12}(i,j,k-1))\bigr],
+    \label{eq:ex}\\
+  E_y^{n+1} &= E_y^{n} + \frac{c_e}{\varepsilon_r}
+    \bigl[(H_x^{n+\frac12}(i,j,k) - H_x^{n+\frac12}(i,j,k-1)) \nonumber\\
+    &\hspace{18mm} - (H_z^{n+\frac12}(i,j,k) - H_z^{n+\frac12}(i-1,j,k))\bigr],
+    \label{eq:ey}\\
+  E_z^{n+1} &= E_z^{n} + \frac{c_e}{\varepsilon_r}
+    \bigl[(H_y^{n+\frac12}(i,j,k) - H_y^{n+\frac12}(i-1,j,k)) \nonumber\\
+    &\hspace{18mm} - (H_x^{n+\frac12}(i,j,k) - H_x^{n+\frac12}(i,j-1,k))\bigr],
+    \label{eq:ez}
+\end{align}
+with
+\begin{equation}
+  c_h = \frac{\Delta t}{\mu_0 \Delta x}, \qquad
+  c_e = \frac{\Delta t}{\varepsilon_0 \Delta x}.
+  \label{eq:coefficients}
+\end{equation}
+PEC cells clamp $E_x=E_y=E_z=0$ directly. The material mask stores vacuum,
+FR-4 and PEC as two-bit codes; the E-pass reads one 32-bit word per 16 cells and
+selects $\varepsilon_r$ by shift and mask.
+
+\subsection{Excitation, Stability and Dispersion}
+The Stage~1 soft $z$-directed dipole at $(i_s,j_s,k_s)$ adds
+\begin{equation}
+  \Delta E_z^s(n) = A \exp\!\left[-\left(\frac{n-n_0}{\tau}\right)^2\right]
+           \sin\!\bigl(2\pi f_0 (n-n_0)\Delta t\bigr)
+  \label{eq:source}
+\end{equation}
+to $E_z$ after the curl update, with $n_0=3\tau$. The odd sine carrier over the
+even envelope makes the schedule nearly zero-mean, avoiding a static charge
+offset. For the default 6\,GHz carrier and $\tau=60$ steps, the 1024-point
+zero-padded FFT of the \StageOneSteps-step schedule peaks at \PulsePeakGHz\,GHz
+with a $-3$\,dB band of $[\PulseBandLowGHz,\PulseBandHighGHz]$\,GHz and a
+DC-to-peak ratio of $\PulseDcPeakSignedDb$\,dB; lumped ports replace this soft
+source in Stages~2 and~4.
+
+For a uniform cubic grid the Yee scheme is stable when~\cite{taflove2005}
+\begin{equation}
+  \Delta t \le \frac{1}{c_0\sqrt{\Delta x^{-2}+\Delta y^{-2}+\Delta z^{-2}}}
+  = \frac{\Delta x}{c_0\sqrt{3}},
+  \label{eq:cfl}
+\end{equation}
+with $c_0=(\varepsilon_0\mu_0)^{-1/2}$. CopperWave uses $S=c_0\Delta t\sqrt{3}/\Delta x$:
+\begin{equation}
+  \Delta t = \frac{S\,\Delta x}{c_0\sqrt{3}}, \qquad S_{\mathrm{default}}=0.95.
+  \label{eq:dt}
+\end{equation}
+Since $c_ec_h=S^2/(3\varepsilon_r)\le1/3$, dielectric cells remain stable. For a
+plane wave on a cubic grid the exact Yee dispersion relation is
+\begin{equation}
+  \frac{1}{(c\Delta t)^2}\sin^2\!\left(\frac{\omega\Delta t}{2}\right)
+  = \sum_{\xi\in\{x,y,z\}} \frac{1}{\Delta x^2}
+    \sin^2\!\left(\frac{k_\xi\Delta x}{2}\right),
+  \label{eq:yee-dispersion}
+\end{equation}
+with $c=c_0/\sqrt{\varepsilon_r}$. Table~\ref{tab:dispersion} evaluates the
+relative phase-velocity error along the grid axis, face diagonal and body
+diagonal. At 6\,GHz with $\Delta x=1$\,mm the axis error is
+$\DispStageOneAxis\%$; at 10\,GHz on the 0.25\,mm FR-4 board mesh it is
+$\DispMicroTenAxis\%$, and at 2.4\,GHz only $\DispMicroTwoAxis\%$. These
+sub-0.05\,\% errors show that numerical dispersion is not the dominant error
+source in the board benchmarks; geometry dominates
+(Section~\ref{sec:voxel-failure}).
+
+\begin{table}[t]
+  \centering
+  \caption{Analytic Yee phase-velocity error (\%) from
+  \eqref{eq:yee-dispersion} at $S=0.95$ (negative means slow wave).}
+  \label{tab:dispersion}
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Configuration & Axis & Face diag. & Body diag. \\
+    \midrule
+    Stage~1: 6\,GHz, 1\,mm, air & $\DispStageOneAxis$ & $\DispStageOneFace$ & $\DispStageOneBody$ \\
+    Microstrip: 10\,GHz, 0.25\,mm & $\DispMicroTenAxis$ & $\DispMicroTenFace$ & $\DispMicroTenBody$ \\
+    Microstrip: 2.4\,GHz, 0.25\,mm & $\DispMicroTwoAxis$ & $\DispMicroTwoFace$ & $\DispMicroTwoBody$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Convolutional PML (Stage 2)}
+\label{sec:cpml}
+The physical domain is surrounded on all six faces by a CPML of thickness
+$N_p=\StageTwoCpmlCells$ cells, backed by the rigid PEC outer boundary. Let
+$\delta_\xi F$ be the raw nearest-neighbor Yee difference along $\xi$ (the
+$1/\Delta x$ factor is carried by $c_h,c_e$). Using the CFS formulation of
+Roden and Gedney~\cite{roden2000}, each derivative becomes
+\begin{equation}
+  \delta_\xi F
+  \;\longrightarrow\;
+  \frac{1}{\kappa_\xi}\,\delta_\xi F + \psi_{F,\xi},
+  \label{eq:cpml-derivative}
+\end{equation}
+with memory variable
+\begin{equation}
+  \psi_{F,\xi}^{n} = b_\xi\,\psi_{F,\xi}^{n-1} + c_\xi\,\delta_\xi F,
+  \quad
+  b_\xi = e^{-(\sigma_\xi/\kappa_\xi + \alpha_\xi)\Delta t/\varepsilon_0},
+  \label{eq:cpml-psi}
+\end{equation}
+and
+\begin{equation}
+  c_\xi = \frac{\sigma_\xi}{\sigma_\xi \kappa_\xi + \kappa_\xi^2 \alpha_\xi}
+  \left(b_\xi - 1\right).
+  \label{eq:cpml-c}
+\end{equation}
+For depth index $t=0,\ldots,N_p-1$ from the outer PEC wall,
+\begin{equation}
+  \sigma = \sigma_{\max}\rho^{m},\quad
+  \kappa = 1+(\kappa_{\max}-1)\rho^{m},\quad
+  \alpha = \alpha_{\max}(1-\rho),
+  \label{eq:cpml-grading}
+\end{equation}
+with $\sigma_{\max}=-(m+1)\ln R_0/(2\eta_0 N_p\Delta x)$ and
+$\eta_0=\sqrt{\mu_0/\varepsilon_0}$. CopperWave uses $m=\StageTwoCpmlOrder$,
+$R_0=10^{-8}$, $\kappa_{\max}=\StageTwoKappaMax$,
+$\alpha_{\max}=\StageTwoAlphaMax$\,S/m and $\Delta x=1$\,mm. The profiles are
+staggered by half a cell: H updates use $\rho_h(t)=(N_p-t)/N_p$, E updates use
+$\rho_e(t)=(N_p-t-0.5)/N_p$; E-face low slabs cover $1,\ldots,N_p$ (coordinate 0
+is the clamped PEC plane), H-face low slabs cover $0,\ldots,N_p-1$, and high
+slabs cover $N_\xi-N_p,\ldots,N_\xi-1$. Without this stagger, 1D tests stagnate
+near $-23$\,dB reflection; the staggered profiles reach below $-88$\,dB.
+
+\paragraph{Face-only storage and dispatch}
+A full-grid implementation would store 12 FP32 $\psi$ arrays (56.6\,MiB on the
+default grid). CopperWave instead allocates 24 compact face slabs (two faces
+$\times$ four terms $\times$ three axes), each $N_p$ times a face cross-section,
+totaling \StageTwoPsiFloats\ FP32 values (\StageTwoPsiBytes\,B $=$
+\StageTwoPsiMiB\,MiB) plus a \StageTwoLutBytes\,B uniform LUT. The clean
+\texttt{update\_h}/\texttt{update\_e} passes contain no CPML branches or $\psi$
+accesses; 12 face dispatches (six H, six E, flattened 256-invocation workgroups)
+add the correction. Each face writes only the two field components whose curl
+has a normal derivative, so edge and corner cells receive exact non-overlapping
+corrections. Vacuum and FR-4 use local $c_e/\varepsilon_r$, PEC E-cells are
+skipped, and low-side PEC clamps are honoured.
+
+\paragraph{Measured absorption and overhead}
+A $\CpmlTestSmallGrid^3$ box with \StageTwoCpmlCells-cell CPML is compared with
+an $\CpmlTestRefGrid^3$ rigid-wall reference for a \CpmlTestFreqGHz\,GHz pulse
+($\tau=\CpmlTestTau$ steps, \CpmlTestSteps\ timesteps): peak error is
+$-\CpmlReflectionPeakDb$\,dB and late-window RMS error (from step
+\CpmlTestLateStart) is $-\CpmlReflectionRmsDb$\,dB, below the $-60$\,dB target.
+GPU fields match a scalar direct-CPML reference on mixed FR-4/PEC media within
+$3\times10^{-5}$. On the default benchmark, CPML raises median wall time from
+\StageOneMs\,ms to \StageTwoMs\,ms ($\StageTwoTimeRatio\times$) and adds
+\StageTwoOverheadBytes\,B (\StageTwoOverheadMiB\,MiB,
+$+\StageTwoOverheadPct$\,\%, Table~\ref{tab:stage12}). Angle-resolved reflection
+spectra and hardware-counter attribution remain future work.
+
+\subsection{Lumped Ports and S-Parameters}
+\label{sec:ports}
+A lumped port occupies a one-cell $E_a$ gap, $a\in\{x,y,z\}$, with series
+resistance $R$ (default 50\,$\Omega$) and signed orientation
+$\text{PortOrientation}\in\{+x,-x,+y,-y,+z,-z\}$. Let $p=+1$ for a positive tag
+and $p=-1$ for an inverted tag. Define raw discrete curl differences
+\begin{align}
+  D_x &= \bigl(H_z(i,j,k)-H_z(i,j-1,k)\bigr) \nonumber\\
+      &\quad -\bigl(H_y(i,j,k)-H_y(i,j,k-1)\bigr), \nonumber\\
+  D_y &= \bigl(H_x(i,j,k)-H_x(i,j,k-1)\bigr) \nonumber\\
+      &\quad -\bigl(H_z(i,j,k)-H_z(i-1,j,k)\bigr), \nonumber\\
+  D_z &= \bigl(H_y(i,j,k)-H_y(i-1,j,k)\bigr) \nonumber\\
+      &\quad -\bigl(H_x(i,j,k)-H_x(i,j-1,k)\bigr),
+  \label{eq:port-curl}
+\end{align}
+so that for $+z$ the current matches the Stage~2 Ampere-loop expression. The
+gap voltage, loop current and implicit Thevenin update are
+\begin{align}
+  V &= -p\,E_a\,\Delta x,
+  \label{eq:port-voltage}\\
+  I &= p\,D_a\,\Delta x,
+  \label{eq:port-current}\\
+  E_a^{\,n+1} &= \frac{E_{a,\mathrm{base}} -
+     p\,(c_{e,\mathrm{loc}}/R)(V_s/\Delta x)}
+     {1 + c_{e,\mathrm{loc}}/R},
+  \label{eq:port-update}
+\end{align}
+where $c_{e,\mathrm{loc}}=c_e/\varepsilon_r$ and $E_{a,\mathrm{base}}$ is the
+field after the curl update. The update is unconditionally stable for $R>0$ and
+satisfies
+\begin{equation}
+  I^n = \frac{V_s^n - V^n}{R} - \frac{V^n - V^{n-1}}{c_{e,\mathrm{loc}}}.
+  \label{eq:thevenin-identity}
+\end{equation}
+The GPU table holds up to 16 32-byte descriptors with orientation packed into
+\texttt{cell.w}; each pass excites one port and Thevenin-terminates the rest
+($V_s=0$). One invocation per port records $(V,I)$ into a compact time-series
+buffer indexed by $(\text{slot}\cdot N_{\mathrm{port}}+\text{port})$, so no
+per-step host synchronization is needed and one readback returns all waveforms.
+On the B580, \eqref{eq:thevenin-identity} holds to \PortIdentityDrivenA\,A on the
+driven port and \PortIdentityMatchedA\,A on a matched neighbour; the matched
+port decays by \PortLateDecayMatchedDb\,dB. GPU tests also verify $+x$, $-y$ and
+$-z$ orientations at the $10^{-4}$ relative level.
+
+\paragraph{Wave extraction and Touchstone export}
+Port $j$ is excited in turn while all other ports are terminated in their
+reference impedance $Z_0$ (common $Z_0$ for Touchstone export). With power
+waves
+\begin{equation}
+  a_k(f)=\frac{V_k(f)+Z_0 I_k(f)}{2\sqrt{Z_0}},\qquad
+  b_k(f)=\frac{V_k(f)-Z_0 I_k(f)}{2\sqrt{Z_0}},
+  \label{eq:power-waves}
+\end{equation}
+the scattering parameters use exact host \texttt{f64} phasor transforms at each
+requested frequency:
+\begin{equation}
+  S_{ij}(f) = \frac{b_i(f)}{a_j(f)}\bigg|_{a_{k\ne j}=0}, \qquad
+  X(f) = \Delta t\sum_{n=0}^{N-1} x^n e^{-\mathrm{j}2\pi f n\Delta t}.
+  \label{eq:dft}
+\end{equation}
+No FFT interpolation or time window is used; the Gaussian-modulated Thevenin
+pulse is contained in the record and CPML absorbs late fields. Evaluating
+\eqref{eq:dft} directly for 101 frequencies and two ports costs a few hundred
+thousand multiply-adds. Frequencies whose incident magnitude $|a_j|$ is more
+than \PortMinIncidentDb\,dB below that port's peak are flagged invalid and
+written as $0+\mathrm{j}0$.
+
+The result stores the complex matrix, port metadata, passivity (worst column
+power $\sum_i|S_{ij}|^2$ against $1+\PassivityTolerance$) and reciprocity
+(maximum/RMS $|S_{ij}-S_{ji}|$ against $\ReciprocityTolerance$; one-port exempt).
+Touchstone v1.1 files~\cite{touchstone} are written in \texttt{RI}, \texttt{DB}
+or \texttt{MA} with option line \texttt{\# GHz S <fmt> R <Z0>}, column order
+($S_{11},S_{21},S_{12},S_{22}$), and headers documenting board, stackup, grid,
+ports, excitation and checks. Unit tests cover all formats, round-trip parsing,
+reference-impedance rejection and analytic passivity/reciprocity defects.
+
+% =============================================================================
+\section{GPU Architecture and Memory-Bandwidth Analysis}
+\label{sec:gpu}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/architecture.pdf}
+  \caption{CopperWave end-to-end data flow: KiCad front-end, Vulkan/\texttt{wgpu}
+  WGSL solver with face-only CPML and lumped ports, and host extraction,
+  openEMS comparison, wave renderer and website deliverables. Measured labels
+  are generated from the same result records as Table~\ref{tab:openems}.}
+  \label{fig:architecture}
+\end{figure*}
+
+\subsection{Execution Model}
+CopperWave targets the Vulkan backend of \texttt{wgpu}~31 with WGSL compute
+shaders; one logical device and queue own all field buffers
+(Figure~\ref{fig:architecture}). The Stage~1 step has two dispatches:
+\texttt{update\_h} updates $H_x,H_y,H_z$ from $E_x,E_y,E_z$
+(\eqref{eq:hx}--\eqref{eq:hz}), and \texttt{update\_e} updates $E_x,E_y,E_z$
+from $H$, the material mask and source amplitude (\eqref{eq:ex}--\eqref{eq:ez}).
+With CPML, six H-face and six E-face slab dispatches follow the base passes (14
+dispatches per step); an enabled port table adds one one-workgroup dispatch.
+Base kernels contain no CPML branches; only slab kernels bind the compact $\psi$
+buffer and LUTs. A barrier separates H and E because each reads neighbors
+updated by the other; within a pass all cells are independent. All timesteps are
+recorded into one Vulkan command buffer and submitted as one batch, so only the
+final readback synchronizes with the host.
+
+\subsection{Memory Layout and Coalescing}
+\label{sec:gpu-memory}
+
+\paragraph{Structure of arrays and sector-aligned padding}
+The six field components live in six FP32 \texttt{array<f32>} buffers; x is the
+fastest-varying index so adjacent invocations access contiguous 64-byte segments
+at constant offsets $+1$, $+s_x$, $+s_xs_y$. Each field has eight ghost cells on
+each x side (aligning interior rows to 32 bytes) and one ghost cell on each y/z
+face, with the row stride rounded up to eight FP32 elements:
+\begin{equation}
+  s_x = 8\left\lceil\frac{N_x+16}{8}\right\rceil,\quad
+  s_y = N_y+2,\quad s_z = N_z+2.
+  \label{eq:padded-dims}
+\end{equation}
+For $\StageOneGridNx\times\StageOneGridNy\times\StageOneGridNz$ this gives
+$\StageOneSx\times\StageOneSy\times\StageOneSz=\StageOnePaddedCells$ cells per
+field ($+\StageOnePaddingPct$\,\% over \StageOneGridCells\ active cells), row
+stride \StageOneRowStrideB\,B and interior offset \StageOneInteriorOffsetB\,B;
+each 16-lane row access covers two full 32-byte sectors. Zero ghost layers
+enforce high-side PEC walls without bounds checks; low-side walls use predicates
+in \texttt{update\_e}.
+
+\paragraph{Compact materials and dynamic-offset schedule}
+Material IDs are packed two bits per cell, 16 cells per \texttt{u32} word: the
+active grid needs 256\,KiB instead of 16\,MiB for four-byte IDs. Codes are $0=$
+vacuum, $1=$ FR-4 ($\varepsilon_r=4.4$), $2=$ PEC and $3=$ reserved. The
+96-byte \texttt{SimParams} block (grid, strides, halos, source, $c_e,c_h$,
+source amplitude, \texttt{cpml\_cells}, \texttt{time\_slot}, $\Delta x$, port
+voltage, reserved) is stored once per timestep in a uniform buffer with a
+\StageTwoParamStride-byte dynamic-offset stride. One bind group suffices; each
+step records \texttt{set\_bind\_group} with a different offset, so host-precomputed
+excitations need no per-step \texttt{write\_buffer}. Interior entry points use
+\texttt{@workgroup\_size(16,8,2)} (256 invocations, 4{,}096 workgroups for the
+default grid), the shape with best measured throughput; slab kernels use
+\texttt{@workgroup\_size(256)} and the port kernel 32 invocations.
+
+\subsection{Roofline and Effective Traffic Model}
+\label{sec:roofline}
+For $N_{\mathrm{cell}}=N_xN_yN_z$ and $N_t$ timesteps, the benchmark updates
+$N_{\mathrm{upd}}=N_{\mathrm{cell}}N_t$ cell-timesteps. Counting one read and
+one write of each of the six FP32 field arrays per step plus the compressed
+material read gives the lower-bound algorithmic traffic
+\begin{equation}
+  B_{\mathrm{eff}} = N_{\mathrm{upd}}
+  \left(6 \times 2 \times 4\,\mathrm{B} + \frac{4}{16}\,\mathrm{B}\right)
+  = \TrafficBytesPerCellStep\,N_{\mathrm{upd}}\ \mathrm{B}.
+  \label{eq:traffic}
+\end{equation}
+Effective bandwidth is $B_{\mathrm{eff}}/t_{\mathrm{wall}}$ and throughput is
+$N_{\mathrm{upd}}/t_{\mathrm{wall}}$. This is a model, not a hardware DRAM
+counter: neighbor reuse, cache hits, write allocation and halo padding change
+physical traffic. Each cell performs roughly 24 FP32 operations, so
+\begin{equation}
+  I \approx \frac{24\ \mathrm{FLOP}}{\TrafficBytesPerCellStep\ \mathrm{B}}
+  \approx \StageOneIntensity\ \mathrm{FLOP/B}.
+  \label{eq:intensity}
+\end{equation}
+With machine balance above 10\,FLOP/B the kernel is memory-bound; at
+\StageOneMCells~MCells/s it performs only on the order of $0.15$\,TFLOP/s.
+Figure~\ref{fig:roofline} plots a bandwidth-side roofline and peak share from
+the JSON records. No separate FP32 or copy-kernel microbenchmark was collected,
+so the compute roof is omitted and effective-bandwidth values are lower bounds
+excluding uncounted neighbor and CPML traffic.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/roofline.pdf}
+  \caption{Bandwidth-side roofline (a) and share of the B580
+  \PeakBandwidthGBs\,GB/s peak (b), generated from Stage~1, Stage~2 and Stage~4
+  JSON records. All kernels operate at $I\approx\StageOneIntensity$\,FLOP/B;
+  points are effective bandwidth under the \eqref{eq:traffic} lower-bound model,
+  not hardware DRAM counters. The FP32 compute ceiling lies far to the right and
+  was not separately microbenchmarked.}
+  \label{fig:roofline}
+\end{figure*}
+
+\subsection{Benchmark Methodology}
+\label{sec:methodology}
+The CLI runs \StageOneWarmup{} zero-source warm-up steps, excluded from timing,
+then submits the timed command buffer and measures wall time from
+\texttt{queue.submit} until \texttt{device.poll(wait)} reports idle. Shader
+compilation, allocation, upload, recording and Ez readback/PPM export are
+outside the interval. Five release runs are reported as min/median/max. Host:
+Intel Arc B580 (12\,GB GDDR6, \PeakBandwidthGBs\,GB/s peak, Vulkan driver
+\GraphicsDriver), AMD Ryzen~5~5600, 16\,GB RAM, Windows~11. openEMS
+\OpenemsVersion{} (CSXCAD \CsxcadVersion) ran under GNU Octave \OctaveVersion{}
+with its native multithreaded engine (\OpenemsThreadsLow--\OpenemsThreadsHigh
+threads). The solver was compiled with Rust 1.100.1 (release: opt-level 3, thin
+LTO, one codegen unit, stripped symbols). GPU clock/power telemetry, openEMS
+compiler flags and thermal state were not recorded; these ratios reflect this
+specific host and software stack rather than a controlled power measurement.
+
+% =============================================================================
+\section{KiCad Front-End and Voxelization}
+\label{sec:kicad}
+
+The front-end (\texttt{crates/copperwave-kicad}) has \emph{zero third-party
+dependencies} (std plus \texttt{copperwave-core} for \texttt{Grid},
+\texttt{MaterialGrid} and \texttt{MaterialId}). It reads KiCad 10.x/11.x
+\texttt{.kicad\_pcb} S-expressions through parsing (\texttt{sexpr.rs}), typed
+board construction (\texttt{board.rs}), 2D geometry (\texttt{geometry.rs}) and
+conservative 3D voxelization (\texttt{voxel.rs}).
+
+\paragraph{Parser and typed board model}
+The bounded-depth, panic-free parser reports byte spans with 1-based
+line/column positions for unbalanced lists, unterminated strings or extra
+top-level expressions, and handles escapes, \texttt{;} comments and a UTF-8 BOM.
+The board model covers version, stackup (thickness, \texttt{epsilon\_r}), nets,
+footprints, pads (SMD, through-hole, NPTH, connect; rect, roundrect, circle,
+oval, custom), tracks, track arcs, vias (through/blind/buried spans), zones
+(outline and \texttt{filled\_polygon}) and \texttt{Edge.Cuts} primitives.
+Unknown tokens are skipped and invalid recognized items produce warnings. A
+truncation test feeds every byte-prefix and malformed fragments to confirm the
+parser never panics.
+
+\paragraph{Coordinate mapping}
+KiCad coordinates are millimeters with $+x$ right and $+y$ down; FDTD is
+right-handed with $+y$ up and $+z$ from B.Cu toward F.Cu. With outline bounds
+and cell offset $\mathbf{o}$, cell centers map to
+\begin{align}
+  x_{\mathrm{KiCad}} &= x_{\min} + (g_x - o_x + \tfrac12)\Delta, \nonumber\\
+  y_{\mathrm{KiCad}} &= y_{\max} - (g_y - o_y + \tfrac12)\Delta,
+  \label{eq:kicad-map}
+\end{align}
+so $+y$ down becomes $+y$ up. Pad offsets rotate and translate with the
+footprint, falling back to footprint rotation when pad orientation is omitted.
+The board starts at $\mathbf{o}=(N_{\mathrm{CPML}}+N_{\mathrm{air}},\cdot,\cdot)$
+and spans $\lceil W/\Delta\rceil\times\lceil H/\Delta\rceil\times\sum_\ell n_{z,\ell}$
+cells, keeping air and CPML margins clear of copper and FR-4.
+
+\paragraph{Stackup, outline and conservative rasterization}
+\texttt{Edge.Cuts} arcs/circles use chord sagitta $\le\Delta/4$ (at least
+1\,$\mu$m); open chains close within 0.01\,mm and even-odd parity supports
+cutouts. Layers stack bottom-to-top in $n_z=\max(1,\mathrm{round}(t/\Delta))$
+cells, snapping thin layers to one cell with warnings; missing stackups default
+to declared copper with 1.6\,mm FR-4 and 35\,$\mu$m copper. Core FR-4 is fixed
+at $\varepsilon_r=4.4$; FR-4 fills dielectric and embedded copper layers, while
+outer copper layers are vacuum outside copper.
+
+Copper is tested at cell centers with a conservative disk dilation
+$0.5\Delta\sqrt2$ (half the cell diagonal), so any cell that may intersect a
+feature becomes PEC and sub-cell features never vanish. Rasterized features
+include straight tracks (round or flat caps), sagitta-sampled track arcs,
+rotated rect/roundrect/circle/oval pads, custom pads as bounding rectangles with
+a warning, via annular rings and plated barrels, plated through-hole pads and
+barrels, and filled zone islands clipped to the outline. A barrel spans copper
+layers between its lowest and highest connected layers with a 25\,$\mu$m plated
+annulus; holes at or below the conservative margin fill as solid barrels with a
+warning. Warnings also flag $\Delta$ exceeding a track, via/pad, copper-layer or
+dielectric-layer thickness. Non-plated holes, solder-mask openings and unfilled
+zones are not modeled. Two synthetic fixtures exercise the parser/voxelizer: a
+two-layer microstrip fixture (20\,$\times$12\,mm, 108$\times$76$\times$36 grid,
+295,488 active cells, 1.57\,\% copper) and a four-layer complex fixture with
+rounded arc corner, rotated footprints, blind vias, track arc and concave
+two-island zone (14\,$\times$10\,mm, 64$\times$48$\times$17 grid, 52,224 active
+cells, 2.01\,\% copper), shown in Figure~\ref{fig:voxel-slice}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.70\columnwidth]{figures/voxel-slice.png}
+  \caption{Stage~3 material slice at In1.Cu of the four-layer complex fixture
+  ($\Delta=0.25$\,mm): green is FR-4, copper/amber is PEC, near-black is
+  vacuum. Visible are the rounded \texttt{Edge.Cuts} corner, rotated pad/via
+  footprints, a concave two-island zone and resolved via annular rings.}
+  \label{fig:voxel-slice}
+\end{figure}
+
+% =============================================================================
+\section{Evaluation and Results}
+\label{sec:results}
+
+\subsection{Stages 1 and 2: GPU Kernel and CPML}
+\label{sec:results-stage1}
+
+Table~\ref{tab:stage12} reports the measured Stage~1 and Stage~2 kernels on the
+Arc B580. The $\StageOneGridNx\times\StageOneGridNy\times\StageOneGridNz$ grid
+(\StageOneGridCells\ active cells) runs \StageOneSteps~timesteps plus
+\StageOneWarmup{} warm-up steps (\StageOneCellUpdates\ cell-updates). The
+five-run median wall time is \StageOneMs\,ms (range
+\StageOneWallMinMs--\StageOneWallMaxMs\,ms, standard deviation
+\StageOneWallStdevMs\,ms), giving \StageOneMCells~MCells/s and
+\StageOneGBs~GB/s effective traffic (\StageOnePct\,\% of peak) in
+\StageOneFootprintMiB\,MiB. Figure~\ref{fig:field-slices}(a) shows the
+Step-\StageOneSteps\ mid-plane $E_z$ snapshot with PEC walls, where repeated
+reflections form standing-wave lobes.
+
+Replacing PEC walls with a \StageTwoCpmlCells-cell face-only CPML raises the
+wall time to \StageTwoMs\,ms ($\StageTwoTimeRatio\times$), giving
+\StageTwoMCells~MCells/s and \StageTwoGBs~GB/s (\StageTwoPct\,\% of peak), and
+adds \StageTwoOverheadBytes\,B (\StageTwoOverheadMiB\,MiB,
+$+\StageTwoOverheadPct$\,\%): \StageTwoPsiBytes\,B for 24 face slabs and
+\StageTwoLutBytes\,B for the LUT. Because face dispatches add field and $\psi$
+traffic not counted by \eqref{eq:traffic}, true DRAM utilization is higher than
+the reported effective bandwidth. GPU fields match the scalar CPML reference
+within $3\times10^{-5}$ on mixed FR-4/PEC media, and lumped-port tests verify
+the Thevenin/Amp\`ere identity to $\PortIdentityDrivenA$\,A.
+Figure~\ref{fig:field-slices}(b) shows the clean annular wavefront of an 8\,GHz
+CPML pulse; the 500-step CPML run retains only low-amplitude residue (hence the
+shorter propagation demo). Workgroup-shape and scaling studies from $64^3$ to
+$512^3$ were not performed; grid and shape are fixed for comparability.
+
+\begin{table}[t]
+  \centering
+  \caption{Measured Stage~1 PEC and Stage~2 CPML B580 kernels (median of 5
+  release runs; sources \texttt{stage1\_b580.json}, \texttt{stage2\_b580.json},
+  \texttt{cpml\_reflection.json}).}
+  \label{tab:stage12}
+  \footnotesize
+  \setlength{\tabcolsep}{2.5pt}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Metric & Stage~1 PEC & Stage~2 CPML \\
+    \midrule
+    Grid ($N_x\times N_y\times N_z$) & $\StageOneGridNx\times\StageOneGridNy\times\StageOneGridNz$ & same \\
+    Timesteps (warm-up) & \StageOneSteps\ (\StageOneWarmup) & \StageOneSteps\ (\StageOneWarmup) \\
+    Dispatches per step & 2 & \StageTwoDispatches \\
+    Wall time, median & \StageOneMs\,ms & \StageTwoMs\,ms \\
+    Effective throughput & \StageOneMCells\,MCells/s & \StageTwoMCells\,MCells/s \\
+    Effective bandwidth & \StageOneGBs\,GB/s & \StageTwoGBs\,GB/s \\
+    Share of peak & \StageOnePct\,\% & \StageTwoPct\,\% \\
+    Persistent device memory & \StageOneFootprintMiB\,MiB & \StageTwoFootprintMiB\,MiB \\
+    CPML storage overhead & --- & $+$\StageTwoOverheadMiB\,MiB \\
+    3D reflection peak & --- & $-\CpmlReflectionPeakDb$\,dB \\
+    3D reflection late RMS & --- & $-\CpmlReflectionRmsDb$\,dB \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.31\textwidth]{../site/assets/ez-slice.png}\hfill
+  \includegraphics[width=0.31\textwidth]{figures/cpml-ring.png}
+  \caption{Mid-plane $E_z$ slices ($k=32$, $128\times128$) normalized to their
+  slice maxima. (a) Stage~1 PEC cavity after \StageOneSteps~timesteps
+  ($\Delta x=1$\,mm, copper/amber positive, cyan negative): standing-wave lobes
+  from wall reflections. (b) Stage~2 CPML at step 160 of an 8\,GHz dipole pulse
+  ($\tau=20$ steps): the annular wavefront enters the absorber cleanly.}
+  \label{fig:field-slices}
+\end{figure*}
+
+\subsection{Stage 4: KiCad Board S-Parameters}
+\label{sec:results-stage4}
+
+Both boards are four-layer KiCad designs simulated with \StageTwoCpmlCells-cell
+CPML on the B580 (median of three release runs, $\Delta=\MicroCellMm$\,mm, four
+air cells). The microstrip ($20\times10$\,mm) places vertical $+z$ 50\,$\Omega$
+ports between F.Cu and an In1.Cu ground across a 0.25\,mm prepreg; its 0.43\,mm
+trace snaps to two cells (0.50\,mm). The meander ($24\times20$\,mm) has an
+In1.Cu lower-half ground, 10\,mm clearance, a four-arm F.Cu monopole, and an
+F.Cu/In1.Cu MIM series capacitor and via matching the short monopole to
+50\,$\Omega$ at 2.4\,GHz (Table~\ref{tab:stage4}).
+
+\begin{table}[t]
+  \centering
+  \caption{Stage~4 measured B580 board results (10 CPML cells, median of 3
+  release runs; \texttt{benchmarks/results/stage4\_summary.json}). Antenna is
+  one-port (\texttt{.s1p}); microstrip is two-port (\texttt{.s2p}).}
+  \label{tab:stage4}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Metric & Microstrip & Meander \\
+    \midrule
+    Board size (mm) & $20\times10$ & $24\times20$ \\
+    Voxel grid $N_x\times N_y\times N_z$ & $\MicroGrid$ & $\MeanderGrid$ \\
+    Active cells & \StageFourMicroCells & \StageFourMeanCells \\
+    Padded cells / field & \MicroPaddedCells & \MeanderPaddedCells \\
+    Vacuum cells & \MicroVacuumCells & \MeanderVacuumCells \\
+    FR-4 cells & \MicroFrFourCells & \MeanderFrFourCells \\
+    PEC cells & \MicroPecCells & \MeanderPecCells \\
+    Excitations $\times$ steps & $\MicroExcitations\times\MicroSteps$ & $\MeanderExcitations\times\MeanderSteps$ \\
+    Wall time, median & \StageFourMicroMs\,ms & \StageFourMeanMs\,ms \\
+    Effective throughput & \StageFourMicroMCells\,MCells/s & \StageFourMeanMCells\,MCells/s \\
+    Effective bandwidth & \StageFourMicroGBs\,GB/s & \StageFourMeanGBs\,GB/s \\
+    Share of peak & \StageFourMicroPct\,\% & \StageFourMeanPct\,\% \\
+    Persistent device memory & \StageFourMicroMiB\,MiB & \StageFourMeanMiB\,MiB \\
+    Touchstone points & \MicroPoints\ (\texttt{.s2p}) & \MeanderPoints\ (\texttt{.s1p}) \\
+    Sweep (GHz) & \MicroFreqStartGHz--\MicroFreqStopGHz & \MeanderFreqStartGHz--\MeanderFreqStopGHz \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+On the microstrip, $|S_{11}|$ reaches $\MicroSOneOneDipDb$\,dB at
+\MicroSOneOneDipGHz\,GHz ($\MicroSOneOneAtTwoPointFourDb$\,dB at 2.4\,GHz),
+$|S_{21}|$ stays between $\MicroSTwoOnePeakDb$\,dB at
+\MicroSTwoOnePeakGHz\,GHz and $\MicroSTwoOneMinDb$\,dB at
+\MicroSTwoOneMinGHz\,GHz ($\MicroSTwoOneAtTwoPointFourDb$\,dB at 2.4\,GHz), and
+$|S_{22}|$ reaches $\MicroSTwoTwoMinDb$\,dB at \MicroSOneOneDipGHz\,GHz,
+tracking $|S_{11}|$ by symmetry. Maximum column power is \MicroPassivity{} at
+\MicroPassivityFreqGHz\,GHz (tolerance \PassivityTolerance), worst reciprocity
+is $|S_{21}-S_{12}|=\MicroReciprocity$ (RMS \MicroReciprocityRms). The
+microstrip sweep is converged by \MicroSteps\ steps per excitation. The meander
+resonates at \MeanderSOneOneDipGHz\,GHz with
+$|S_{11}|=\MeanderSOneOneDipDb$\,dB and column power \MeanderPassivity; 30k,
+60k and 90k steps give \MeanderConvThirtyDb, \MeanderConvSixtyDb{} and
+\MeanderConvNinetyDb\,dB at \MeanderConvFreqGHz\,GHz, with stationary dip
+frequency but record-length-dependent depth. All Touchstone files are ASCII
+v1.1 \texttt{RI} with 50\,$\Omega$ reference impedance and metadata.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.42\textwidth]{figures/microstrip-sparams.png}\hfill
+  \includegraphics[width=0.42\textwidth]{figures/meander-s11.png}
+  \caption{CopperWave B580 (solid) vs.\ openEMS \OpenemsVersion{} (dashed) on
+  the Ryzen~5~5600. (a) 50\,$\Omega$ microstrip 0.1--10\,GHz,
+  \OpenemsMicroPoints\ points, 2 excitations $\times$ \MicroSteps\ CPML steps;
+  openEMS \OpenemsMicroS\,s ($\SpeedupMicro\times$ slower), RMS
+  $|\Delta S_{21}|=\DeltaSTwoOneMicroRms$\,dB, peak $\DeltaSTwoOneMicroPeak$\,dB;
+  insertion-loss minima align while return-loss nulls differ. (b) Meander
+  1--4\,GHz, \OpenemsMeanPoints\ points: CopperWave resonates at
+  \MeanderSOneOneDipGHz\,GHz ($\MeanderSOneOneDipDb$\,dB), openEMS at
+  \OpenemsMeanResGHz\,GHz ($\OpenemsMeanResDb$\,dB), a \MeanderShiftGHz\,GHz
+  shift (RMS $|\Delta S_{11}|=\DeltaSOneOneMeanRms$\,dB) driven mainly by
+  conservative trace dilation. Physical VNA measurements remain future work.}
+  \label{fig:sparam-overlays}
+\end{figure*}
+
+\subsection{Full-Solver Comparison with openEMS}
+\label{sec:results-openems}
+
+Both boards were executed head-to-head with openEMS \OpenemsVersion{} (CSXCAD
+\CsxcadVersion) and GNU Octave \OctaveVersion{} on the Ryzen~5~5600 using the
+bundle at \texttt{F:/CopperWaveTools1}. Generated Octave models parse the same
+KiCad geometry and \texttt{board.json} port maps, build CSXCAD boxes/cylinders
+including MIM plates, ground void and vias, define $z$-directed 50\,$\Omega$
+lumped ports, run one native multithreaded solve per excited port
+(\OpenemsThreadsLow--\OpenemsThreadsHigh threads) on a 0.25\,mm rectilinear mesh
+with 8-cell PML, and call \texttt{calcPort}. The microstrip log reports
+\OpenemsMicroMeshCells\ FDTD cells and $-40$\,dB convergence after
+\OpenemsMicroStepsLow--\OpenemsMicroStepsHigh\ steps per excitation
+(\OpenemsMicroS\,s for two excitations); the meander reports
+\OpenemsMeanMeshCells\ cells and \OpenemsMeanSteps\ steps
+(\OpenemsMeanS\,s) to $-\OpenemsMeanEndDb$\,dB. CopperWave's grids contain
+\StageFourMicroCells\ and \StageFourMeanCells\ active cells.
+Table~\ref{tab:openems} reports native multithreaded openEMS times; no
+single-threaded run was made.
+
+\begin{table*}[t]
+  \centering
+  \caption{Measured CopperWave (Arc B580, Vulkan) vs.\ openEMS
+  \OpenemsVersion{} (Ryzen 5 5600, native multithreaded engine,
+  \OpenemsThreadsLow--\OpenemsThreadsHigh threads) on matched KiCad boards.
+  CopperWave timing is GPU queue-submit-to-idle for all excitations; openEMS
+  timing covers \texttt{RunOpenEMS} for all excitations.}
+  \label{tab:openems}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    Board & openEMS MT (s) & CopperWave B580 (s) & Speed-up &
+    RMS $\Delta S_{11}$ (dB) & RMS $\Delta S_{21}$ (dB) \\
+    \midrule
+    50\,$\Omega$ microstrip & \OpenemsMicroS & \MicroMedianS & $\SpeedupMicro\times$ &
+    \DeltaSOneOneMicroRms\ (peak \DeltaSOneOneMicroPeak) &
+    \DeltaSTwoOneMicroRms\ (peak \DeltaSTwoOneMicroPeak) \\
+    2.4\,GHz meander antenna & \OpenemsMeanS & \MeanderMedianS & $\SpeedupMean\times$ &
+    \DeltaSOneOneMeanRms\ (peak \DeltaSOneOneMeanPeak) & n/a \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+Microstrip insertion loss agrees closely (RMS
+$|\Delta S_{21}|=\DeltaSTwoOneMicroRms$\,dB, peak $\DeltaSTwoOneMicroPeak$\,dB):
+both solvers give $|S_{21}|\approx0$\,dB near 2.4\,GHz and smooth roll-off to
+10\,GHz, with passivities within 0.5\,\% of unity (CopperWave
+\MicroPassivity, openEMS \OpenemsMicroPassivity; openEMS reciprocity
+$\OpenemsMicroReciprocity$). Return loss differs more strongly (RMS
+$|\Delta S_{11}|=\DeltaSOneOneMicroRms$\,dB) because deep nulls are
+mesh-sensitive; the automated ``resonance shift'' for this broadband line only
+compares minimum-return-loss bins (\MicroSOneOneDipGHz\ vs.\
+\OpenemsMicroResGHz\,GHz) and is not a physical resonance shift. For the
+meander, RMS $|\Delta S_{11}|=\DeltaSOneOneMeanRms$\,dB (peak
+$\DeltaSOneOneMeanPeak$\,dB), but openEMS places the dip at
+\OpenemsMeanResGHz\,GHz ($\OpenemsMeanResDb$\,dB) vs.\ CopperWave's
+\MeanderSOneOneDipGHz\,GHz ($\MeanderSOneOneDipDb$\,dB). Both openEMS results
+are passive (meander worst column power \OpenemsMeanPassivity); the speed-ups
+are not a power-normalized comparison.
+
+\subsection{Failure and Voxel-Accuracy Analysis}
+\label{sec:voxel-failure}
+The meander comparison exposes a real accuracy limit of the conservative
+voxelizer: resonance shifts by \MeanderShiftGHz\,GHz (openEMS
+\OpenemsMeanResGHz\,GHz vs.\ CopperWave \MeanderSOneOneDipGHz\,GHz) with peak
+$|\Delta S_{11}|=\DeltaSOneOneMeanPeak$\,dB. At $\Delta=0.25$\,mm the disk
+dilation $0.5\Delta\sqrt2\approx0.177$\,mm marks any cell whose square may
+intersect copper as PEC. For the physical 0.5\,mm meander trace this dilates
+the effective width to about 1.0\,mm (two cells), while MIM plates snap to
+whole cells. openEMS uses a graded rectilinear mesh with lines at conductor
+edges and resolves the 0.5\,mm trace and continuous capacitor edges on the
+same nominal mesh; the wider monopole and perturbed series capacitance explain
+the lower CopperWave resonance. The microstrip shows the mechanism weakly: its
+0.43\,mm trace snaps to 0.50\,mm (16\,\% wider), shifting nulls while
+broadband $S_{21}$ stays accurate to \DeltaSTwoOneMicroRms\,dB RMS.
+
+Three remedies follow. Uniform refinement to $\Delta=0.125$\,mm halves the
+dilation to about 0.088\,mm but grows the microstrip grid from $\MicroGrid$ to
+$\BoardEighthGrid$ (\BoardEighthActive\ cells, \BoardEighthMiB\,MiB,
+$\Delta^{-3}$ scaling). A graded rectilinear mesh refining only narrow traces,
+pads and capacitor edges would resolve 0.5\,mm features without refining the
+air box, but needs nonuniform Yee coefficients and neighbor spacing in WGSL;
+sub-cell averaging is an alternative. We report the uniform-grid result as-is
+rather than tuning openEMS; memory is sufficient
+(Section~\ref{sec:discussion}), so the limit is compute time and algorithm
+design.
+
+\subsection{Stage 5: Chunked Wave Render Export}
+\label{sec:results-render}
+The Stage~5 renderer captures the padded field buffer every
+\texttt{frame\_stride} steps with two ping-pong staging buffers: chunk $k$ is
+submitted while chunk $k-1$ is mapped and rendered, with no per-step sync and no
+change to \texttt{run\_range} timing. CPU renderers consume captured planes: a
+bilinear 2D x-y slice with optional copper overlay, 5$\times$7 bitmap labels,
+colorbar and fixed-clamp linear or signed-log ($-\RenderScaleFloorDb$--0\,dB)
+copper/cyan scaling; and a \RenderThreeDWidth$\times$\RenderThreeDHeight\
+orthographic 3-plane view with depth-dimmed compositing
+(Figure~\ref{fig:render-3d}). The website clip on the
+$\StageOneGridNx\times\StageOneGridNy\times\StageOneGridNz$ CPML dipole uses
+\RenderSteps\ timesteps at \RenderFps\,fps (\RenderFrames\ frames,
+\RenderClipS\,s, \RenderWidth$\times$\RenderHeight, slice $z=\RenderSliceZ$):
+GPU capture takes \RenderCaptureMs\,ms (\RenderStagingMiB\,MiB staging copies),
+CPU rasterization \RenderRasterS\,s, and the GIF, VP9 WebM, H.264 MP4 and PNG
+poster are \GifBytes\,B, \WebmBytes\,B, \MpFourBytes\,B and \PosterBytes\,B,
+within the 2.5/1.5/2.5\,MB budgets. The GIF uses \GifPaletteColors\ colors at
+\GifDelayCs-centisecond delay (\GifDurationS\,s playback), while WebM (CRF
+\WebmCrf) and MP4 (CRF \MpFourCrf) run \RenderFps\,fps over \RenderClipS\,s.
+A \RenderThreeDFrames-frame 3D test renders in \RenderThreeDRasterS\,s after
+\RenderThreeDCaptureS\,s of capture.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.82\columnwidth]{figures/render-3d.png}
+  \caption{Stage~5 3D orthographic multi-slice render
+  (\RenderThreeDWidth$\times$\RenderThreeDHeight) of the CPML-absorbed $E_z$
+  dipole wave at planes
+  $z=\RenderThreeDPlaneLow,\RenderThreeDPlaneMid,\RenderThreeDPlaneHigh$ on a
+  $\StageOneGridNx\times\StageOneGridNy\times\StageOneGridNz$ grid, using
+  signed-log $-\RenderScaleFloorDb$--0\,dB scaling and depth-dimmed compositing.}
+  \label{fig:render-3d}
+\end{figure}
+
+\subsection{Accuracy, Convergence and Passivity Summary}
+Synthetic tests cover two-port complex matrix recovery, reference-impedance
+scaling, DC/low-energy flagging, non-passive/non-reciprocal detection,
+Touchstone round-trip and ordering, and oriented-port GPU V/I identities. On the
+microstrip the passivity excess is $0.47$\,\% and reciprocity residual is
+\MicroReciprocity, well inside the tolerances (\PassivityTolerance{} and
+\ReciprocityTolerance); the meander is passive with column power
+\MeanderPassivity. The 2.4\,GHz dip frequency is stable across 30k--90k steps
+even though depth varies. The openEMS comparison provides the independent
+solver cross-check, and the \MeanderShiftGHz\,GHz meander shift quantifies the
+conservative-voxel overfill error; grid-refinement and physical VNA studies
+remain future work.
+
+% =============================================================================
+\section{Physical VNA Validation Roadmap}
+\label{sec:vna}
+
+No physical VNA measurements have been acquired or claimed; this section is an
+explicit roadmap stating the hardware, calibration, de-embedding and target
+tolerances that would turn CopperWave from a cross-validated simulator into a
+physically validated instrument.
+
+\begin{enumerate}
+  \item \textbf{Fabrication and coupons.} Fabricate both boards with the
+  benchmark stackup (four copper layers, 0.25\,mm prepreg over In1.Cu ground,
+  1.2\,mm core, 35\,$\mu$m copper, ENIG, edge-launch SMA) plus at least three
+  TRL/unknown-thru and permittivity coupons per design on the same panel. Log
+  the batch, measure trace/prepreg/copper thickness on cross-sections, and
+  extract $\varepsilon_r$, loss tangent and copper roughness at 1--10\,GHz
+  (microstrip or split-post dielectric resonator coupon) for both simulators.
+  \item \textbf{Calibration.} Use a two-port VNA covering at least
+  10\,MHz--10\,GHz (e.g., Keysight E5071C, Rohde \& Schwarz ZNB8 or Anritsu
+  MS46122B class) with a 3.5\,mm/SMA SOLT kit (e.g., Keysight 85033E or
+  Rosenberger) at the SMA planes, or on-board TRL to move the reference plane
+  to the board edge. Record coefficients, date and lab temperature.
+  \item \textbf{Measurement and de-embedding.} Acquire $S_{11}$ and $S_{21}$
+  from 10\,MHz to 10\,GHz with 1\,kHz IF bandwidth and at least 801 points;
+  re-torque connectors five times and verify a load/open/short artifact before
+  and after each board. Remove launch effects by TRL/unknown-thru or a 3D SMA
+  model in both simulators, reporting raw and de-embedded results.
+  \item \textbf{Uncertainty and metrics.} Combine calibration, repeatability,
+  fabrication, permittivity and loss uncertainty into an error band; report
+  resonance error, passband RMS $|S_{11}|$ error, 10\,dB bandwidth and
+  TDR-extracted impedance.
+\end{enumerate}
+
+\begin{table}[t]
+  \centering
+  \caption{Physical VNA validation matrix and target tolerances (validation
+  targets, not yet measured).}
+  \label{tab:vna}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Quantity & Method & Metric & Target \\
+    \midrule
+    Microstrip $Z_0$ & TDR / $S_{11}$ & error & within $\pm5$\,\% \\
+    Microstrip $S_{21}$ & VNA 0.1--10\,GHz & RMS dB error & $\le 1.0$\,dB \\
+    Meander $f_r$ & $S_{11}$ minimum & shift & within $\pm2$\,\% \\
+    Repeatability & re-torque (5$\times$) & std.\ dev. & $\le 0.1$\,dB \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{What validation capital unlocks}
+The required capital is modest relative to a \$50{,}000 seat: two or three board
+spins with SMA assembly and TRL coupons, substrate characterization, a
+calibrated 10\,GHz VNA session and a 3.5\,mm/SMA calibration kit. That support
+unlocks measured geometry/substrate parameters, de-embedded S-parameters for
+both simulators, explicit geometry error bars, and an honest error budget for
+the line, meander resonance and characteristic impedance.
+
+% =============================================================================
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+\paragraph{Current stage and CPML cost} CPML still uses a vacuum-matched
+conductivity profile in every material (with local $c_e$ in FR-4) and a rigid
+PEC backing, and roughly doubles kernel time ($\StageTwoTimeRatio\times$)
+because additive slabs re-read boundary fields and add 12 dispatches per step;
+fusing CPML cells into boundary kernels is a future optimization. Finite
+conductivity, dielectric loss, sub-cell conformal voxelization and physical VNA
+validation remain future work.
+
+\paragraph{Voxel accuracy} The openEMS cross-check quantifies the conservative
+voxel trade-off: microstrip insertion loss agrees to \DeltaSTwoOneMicroRms\,dB
+RMS, whereas the meander resonance moves by \MeanderShiftGHz\,GHz because the
+0.5\,mm trace dilates to 1.0\,mm while openEMS resolves the physical geometry
+(Section~\ref{sec:voxel-failure}).
+
+\paragraph{Memory capacity} The padded six-field representation uses
+\StageOneFootprintMiB\,MiB for the
+$\StageOneGridNx\times\StageOneGridNy\times\StageOneGridNz$ grid (about 27.3\,B
+per active cell). Assuming \VramBudgetGiB\,GiB usable of the 12\,GB card with
+10-cell CPML and a 1{,}000-step schedule, a cubic grid fits up to
+$\MaxCubicN^3$ (\MaxCubicActive\ active cells, \MaxCubicGiB\,GiB; a
+\MaxCubicSideMm\,mm cube at 0.25\,mm). For the 20\,$\times$10\,mm microstrip,
+uniform \BoardFineUm\,$\mu$m gives $\BoardFineGrid$ (\BoardFineActive\ cells,
+\BoardFineGiB\,GiB), while 10\,$\mu$m gives $\BoardTenUmGrid$
+(\BoardTenUmActive\ cells, \BoardTenUmGiB\,GiB) and exceeds the budget,
+bounding the minimum uniform cell size and motivating graded meshing.
+
+\paragraph{Scope, precision and portability} CopperWave uses FP32 fields and a
+host \texttt{f64} DFT, PEC copper and lossless dielectrics; finite conductivity,
+roughness, loss, dispersion, non-plated holes and solder mask are not yet
+modeled. Effective bandwidth is an algorithmic lower bound, not a hardware
+counter, and the openEMS comparison is not power-normalized; GPU clock/power
+telemetry and CPU compiler flags were not captured. CopperWave is released
+under MIT/Apache-2.0 licences and needs only a Vulkan-capable driver; the
+GIF/PNG exporter adds two pure-Rust crates to the CLI only.
+
+% =============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+CopperWave shows that a pure-Rust, \texttt{wgpu}/Vulkan 3D FDTD solver can
+saturate a substantial fraction of a \$250 consumer GPU's memory bandwidth on a
+PCB-scale grid. The Stage~1 kernel sustains \StageOneMCells~MCells/s and
+\StageOneGBs~GB/s effective (\StageOnePct\,\% of the B580's
+\PeakBandwidthGBs\,GB/s peak) on $\StageOneGridNx\times\StageOneGridNy\times\StageOneGridNz$
+over \StageOneSteps~timesteps in \StageOneFootprintMiB\,MiB. Face-only CPML adds
+\StageTwoOverheadMiB\,MiB, runs the grid in \StageTwoMs\,ms and achieves
+$-\CpmlReflectionPeakDb$\,dB peak 3D reflection. The KiCad front-end and Stage~4
+ports export Touchstone v1.1: the microstrip yields a \MicroPoints-point
+0.1--10\,GHz \texttt{.s2p} in \StageFourMicroWallS\,s
+($\MicroSOneOneDipDb$\,dB return-loss dip, $\MicroSTwoOneAtTwoPointFourDb$\,dB
+insertion loss at 2.4\,GHz, passivity/reciprocity 0.47\,\% and
+\MicroReciprocity); the meander yields a \MeanderPoints-point \texttt{.s1p} at
+\MeanderSOneOneDipGHz\,GHz ($\MeanderSOneOneDipDb$\,dB) in
+\StageFourMeanWallS\,s. Against openEMS \OpenemsVersion{} on the Ryzen~5~5600
+(\OpenemsThreadsLow--\OpenemsThreadsHigh threads), CopperWave is
+$\SpeedupMicro\times$ faster on the microstrip (RMS
+$|\Delta S_{21}|=\DeltaSTwoOneMicroRms$\,dB) and $\SpeedupMean\times$ faster on
+the meander (RMS $|\Delta S_{11}|=\DeltaSOneOneMeanRms$\,dB; resonance offset
+explained by conservative trace dilation). Stage~5 adds chunked capture,
+signed-log 2D/3D renders and looping GIF/WebM/MP4 assets; physical VNA
+validation remains the main future step.
+
+% =============================================================================
+\section*{Reproducibility}
+\label{sec:reproducibility}
+\textbf{Environment.} All runs used Windows~11 (NT 10.0.26300.0), an AMD
+Ryzen~5~5600 (6 cores/12 threads), 16\,GB RAM and an Intel Arc B580 12\,GB GPU
+with Vulkan driver \GraphicsDriver{} (vendor \texttt{0x8086}, device
+\texttt{0xe20b}). Software: Rust/Cargo 1.100.1 (edition 2024), \texttt{wgpu}
+31.0.1, \texttt{rustfft} 6.4.1, \texttt{gif} 0.13.3, \texttt{png} 0.17.16,
+\texttt{serde\_json} 1.0.157, \texttt{clap} 4.6.10, Python 3.15.2, ffmpeg 9.1,
+openEMS \OpenemsVersion{} (CSXCAD \CsxcadVersion), GNU Octave \OctaveVersion{}
+(MATLAB R2026b present but unused). The workspace has no Git metadata (no
+\texttt{.git}), so no commit hash is available; \texttt{Cargo.lock} pins
+dependencies, and the release profile uses opt-level 3, thin LTO, one codegen
+unit and stripped symbols. All measured numbers are generated by
+\texttt{paper/scripts/sync\_metrics.py} into
+\texttt{paper/generated\_metrics.tex} from \texttt{benchmarks/results/*.json}
+(\texttt{-{}-check} verifies it and asset sizes); \texttt{plot\_paper\_figures.py}
+and \texttt{plot\_sparams.py} regenerate figures. The website totals
+\SiteBytes\,B with zero JavaScript.
+
+\textbf{Commands.} Stages~1--2:
+\begin{verbatim}
+cargo build --release --workspace
+python benchmarks/scripts/run_stage1_bench.py --runs 5
+python benchmarks/scripts/run_stage2_bench.py --runs 5
+cargo test --workspace
+\end{verbatim}
+Stage~4, openEMS comparison and overlays:
+\begin{verbatim}
+python benchmarks/scripts/run_board_bench.py --all --runs 3
+python benchmarks/scripts/generate_openems.py
+python benchmarks/scripts/run_openems.py \
+  --tools-dir F:/CopperWaveTools1
+python benchmarks/scripts/compare_sparams.py
+python benchmarks/scripts/export_results.py
+python benchmarks/scripts/plot_sparams.py
+python benchmarks/scripts/test_benchmark_scripts.py
+\end{verbatim}
+Stage~5 website clip:
+\begin{verbatim}
+copperwave --render-2d artifacts/wave_frames \
+  --grid 128x128x64 --steps 540 --warmup 16 \
+  --boundary cpml --cpml-cells 10 --fps 30 \
+  --clip-seconds 6.0 --width 640 --height 640 \
+  --scale symlog --gif site/assets/wave-loop.gif \
+  --webm site/assets/wave-loop.webm \
+  --mp4 site/assets/wave-loop.mp4 \
+  --poster site/assets/wave-poster.png
+\end{verbatim}
+The paper builds with \texttt{paper/build.ps1} (Tectonic); raw records include
+timing samples, openEMS logs and \texttt{openems\_status.json}
+(\texttt{\OpenemsStatus}).
+
+\section*{Acknowledgment}
+The authors thank the open-source \texttt{wgpu}, Rust, KiCad, openEMS, Octave
+and FFmpeg communities whose tools and documentation made this work possible.
+
+% =============================================================================
+\begin{thebibliography}{99}
+\scriptsize
+\setlength{\itemsep}{0pt}
+\bibitem{yee1966}
+K.~S. Yee, ``Numerical solution of initial boundary value problems involving
+Maxwell's equations in isotropic media,'' \emph{IEEE Trans. Antennas Propag.},
+vol.~14, no.~3, pp.~302--307, May 1966.
+
+\bibitem{taflove2005}
+A.~Taflove and S.~C. Hagness, \emph{Computational Electrodynamics: The
+Finite-Difference Time-Domain Method}, 3rd ed. Norwood, MA, USA: Artech House,
+2005.
+
+\bibitem{elsherbeni2016}
+A.~Z. Elsherbeni and V.~Demir, \emph{The Finite-Difference Time-Domain Method
+for Electromagnetics with MATLAB Simulations}, 2nd ed. Raleigh, NC, USA:
+SciTech Publishing, 2016.
+
+\bibitem{berenger1994}
+J.-P. B\'erenger, ``A perfectly matched layer for the absorption of
+electromagnetic waves,'' \emph{J. Comput. Phys.}, vol.~114, no.~2,
+pp.~185--200, Oct. 1994.
+
+\bibitem{roden2000}
+J.~A. Roden and S.~D. Gedney, ``Convolution PML (CPML): An efficient FDTD
+implementation of the CFS-PML for arbitrary media,'' \emph{Microw. Opt.
+Technol. Lett.}, vol.~27, no.~5, pp.~334--339, Dec. 2000.
+
+\bibitem{openems}
+T. Liebig, ``openEMS -- open electromagnetic field solver,'' openEMS, 2026.
+[Online]. Available: \url{https://openems.de}
+
+\bibitem{kicad}
+KiCad Contributors, ``KiCad EDA,'' 2026. [Online]. Available:
+\url{https://www.kicad.org}
+
+\bibitem{wgpu}
+gfx-rs contributors, ``wgpu: A pure-Rust graphics and compute API,'' 2026.
+[Online]. Available: \url{https://wgpu.rs}
+
+\bibitem{vulkan}
+Khronos Group, ``Vulkan 1.3 specification,'' 2026. [Online]. Available:
+\url{https://registry.khronos.org/vulkan/}
+
+\bibitem{webgpu}
+W3C GPU for the Web Working Group, ``WebGPU,'' W3C Candidate Recommendation
+Draft, Nov. 2025. [Online]. Available: \url{https://www.w3.org/TR/webgpu/}
+
+\bibitem{wgsl}
+W3C GPU for the Web Working Group, ``WebGPU Shading Language (WGSL),'' W3C
+Candidate Recommendation Draft, 2025. [Online]. Available:
+\url{https://www.w3.org/TR/WGSL/}
+
+\bibitem{touchstone}
+IBIS Open Forum, ``Touchstone file format specification, version 2.1,''
+Jan. 2024. [Online]. Available: \url{https://ibis.org/touchstone_ver2.1/}
+
+\bibitem{krakiwsky2004}
+S.~E. Krakiwsky, L.~E. Turner, and M.~M. Okoniewski, ``Graphics processor unit
+(GPU) acceleration of finite-difference time-domain (FDTD) algorithm,'' in
+\emph{Proc. IEEE Int. Symp. Circuits Syst. (ISCAS)}, vol.~5, May 2004,
+pp.~V-265--V-268.
+
+\bibitem{inman2007}
+M.~J. Inman, A.~Z. Elsherbeni, J.~G. Maloney, and B.~N. Baker, ``GPU based FDTD
+solver with CPML boundaries,'' in \emph{Proc. IEEE Antennas Propag. Soc. Int.
+Symp.}, Jun. 2007, pp.~5255--5258.
+
+\bibitem{sypek2009}
+P. Sypek, A. Dziekonski, and M. Mrozowski, ``How to render FDTD computations
+more effective using a graphics accelerator,'' \emph{IEEE Trans. Magn.},
+vol.~45, no.~3, pp.~1324--1327, Mar. 2009.
+
+\bibitem{warren2019}
+C. Warren \emph{et al.}, ``A CUDA-based GPU engine for gprMax: Open source FDTD
+electromagnetic simulation software,'' \emph{Comput. Phys. Commun.}, vol.~237,
+pp.~208--218, Apr. 2019.
+
+\bibitem{keysight-vna}
+Keysight Technologies, ``Applying error correction to network analyzer
+measurements,'' Application Note 1287-3, 2002.
+
+\end{thebibliography}
+
+\end{document}

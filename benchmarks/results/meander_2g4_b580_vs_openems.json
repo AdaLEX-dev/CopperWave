@@ -1,0 +1,116 @@
+{
+  "schema": "copperwave.stage4.comparison.v1",
+  "generated_utc": "2026-12-20T21:25:46+00:00",
+  "board_name": "meander_2g4",
+  "copperwave_touchstone": "benchmarks/results/meander_2g4_copperwave_b580.s1p",
+  "openems_touchstone": "benchmarks/results/openems/meander_2g4_openems.s1p",
+  "copperwave_metrics": {
+    "s11": {
+      "min_db": -20.437,
+      "min_frequency_ghz": 2.4,
+      "max_db": -0.0107,
+      "max_frequency_ghz": 1.0
+    },
+    "resonance": {
+      "frequency_ghz": 2.4,
+      "dip_db": -20.437
+    },
+    "passivity": {
+      "pass": true,
+      "max_column_power": 0.997539,
+      "by_port": [
+        {
+          "port": 1,
+          "frequency_ghz": 1.0,
+          "max_column_power": 0.997539
+        }
+      ]
+    },
+    "reciprocity": null,
+    "s11_at_2.4ghz_db": -20.437
+  },
+  "copperwave_summary": {
+    "wall_s": {
+      "min": 5.723993,
+      "median": 5.737856,
+      "mean": 5.735308,
+      "max": 5.744075,
+      "stdev": 0.010280608396393418
+    },
+    "mcells_per_sec": {
+      "min": 5175.81,
+      "median": 5181.42,
+      "mean": 5183.733333333334,
+      "max": 5193.97,
+      "stdev": 9.298388749312034
+    },
+    "effective_gbs": {
+      "min": 249.73,
+      "median": 250.0,
+      "mean": 250.11333333333334,
+      "max": 250.61,
+      "stdev": 0.4508140784551255
+    },
+    "percent_peak": {
+      "min": 54.77,
+      "median": 54.83,
+      "mean": 54.85333333333333,
+      "max": 54.96,
+      "stdev": 0.09712534856222244
+    }
+  },
+  "openems": null,
+  "deltas": {
+    "s11_delta": {
+      "rms_db": 2.9267,
+      "peak_db": 20.4239,
+      "mean_signed_db": 0.0924,
+      "samples": 151
+    },
+    "s21_delta": null,
+    "resonance_shift_ghz": -0.66,
+    "copperwave_resonance": {
+      "frequency_ghz": 2.4,
+      "dip_db": -20.437
+    },
+    "openems_resonance": {
+      "frequency_ghz": 3.06,
+      "dip_db": -15.9064
+    },
+    "copperwave_passivity": {
+      "pass": true,
+      "max_column_power": 0.997539,
+      "max_column_power_by_port": [
+        0.997539
+      ]
+    },
+    "openems_passivity": {
+      "pass": true,
+      "max_column_power": 1.002746,
+      "max_column_power_by_port": [
+        1.002746
+      ]
+    }
+  },
+  "speedup": {
+    "copperwave_wall_s": 5.737856,
+    "openems_wall_s": 719.460758,
+    "speedup_openems_over_copperwave": 125.388,
+    "note": "CopperWave timed GPU queue-to-idle solve; openEMS script wall clock includes RunOpenEMS + calcPort for all excitations. Not a like-for-like CPU/GPU power measurement."
+  },
+  "openems_status": "completed",
+  "openems_metrics": {
+    "resonance": {
+      "frequency_ghz": 3.06,
+      "dip_db": -15.9064
+    },
+    "passivity": {
+      "pass": true,
+      "max_column_power": 1.002746,
+      "max_column_power_by_port": [
+        1.002746
+      ]
+    },
+    "points": 151
+  }
+}

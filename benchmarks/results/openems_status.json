@@ -1,0 +1,74 @@
+{
+  "schema": "copperwave.stage4.openems_status.v1",
+  "generated_utc": "2026-12-20T21:13:35+00:00",
+  "host": {
+    "system": "Windows",
+    "release": "11",
+    "machine": "AMD64",
+    "python": "3.15.2"
+  },
+  "tools_dir": "F:/CopperWaveTools1",
+  "openems_matlab_dir": "F:/CopperWaveTools1/openEMS/matlab",
+  "detected": {
+    "openEMS": "F:\\CopperWaveTools1\\openEMS\\openEMS.exe",
+    "octave": "F:\\CopperWaveTools1\\Octave-11.3.0\\mingw64\\bin\\octave-cli.exe",
+    "matlab": "F:\\CopperWaveTools1\\MATLAB and Mathworks\\bin\\matlab.exe"
+  },
+  "scripts": {
+    "microstrip_50ohm": "benchmarks/results/openems/microstrip_50ohm.m",
+    "meander_2g4": "benchmarks/results/openems/meander_2g4.m"
+  },
+  "expected_outputs": {
+    "microstrip_50ohm": "benchmarks/results/openems/microstrip_50ohm_openems.s2p",
+    "meander_2g4": "benchmarks/results/openems/meander_2g4_openems.s1p"
+  },
+  "exact_commands": [
+    "python benchmarks/scripts/generate_openems.py",
+    "python benchmarks/scripts/run_openems.py --tools-dir F:/CopperWaveTools1",
+    "python benchmarks/scripts/compare_sparams.py",
+    "python benchmarks/scripts/export_results.py"
+  ],
+  "openems_version": "| openEMS 64bit -- version v0.37.0",
+  "octave_version": "GNU Octave (x86_64-w64-mingw32) version 11.3.0",
+  "matlab_version": "Trial License -- for use to evaluate programs for possible purchase as an end-user only.",
+  "openems_status": "completed",
+  "reason": "openEMS reference simulations completed for both benchmark boards",
+  "results": {
+    "microstrip_50ohm": {
+      "status": "completed",
+      "returncode": 0,
+      "wall_s_process": 93.86486299999524,
+      "timing_file": {
+        "wall_s": "93.073917",
+        "excitations": "2",
+        "mesh_cells": "226490"
+      },
+      "log": "benchmarks/results/openems/microstrip_50ohm_openems.log",
+      "touchstone": "benchmarks/results/openems/microstrip_50ohm_openems.s2p",
+      "command": [
+        "F:\\CopperWaveTools1\\Octave-11.3.0\\mingw64\\bin\\octave-cli.exe",
+        "--no-gui",
+        "--eval",
+        "addpath('F:/CopperWaveTools1/openEMS/matlab'); run('F:/CopperWave-master/benchmarks/results/openems/microstrip_50ohm.m')"
+      ]
+    },
+    "meander_2g4": {
+      "status": "completed",
+      "returncode": 0,
+      "wall_s_process": 720.1469287999789,
+      "timing_file": {
+        "wall_s": "719.460758",
+        "excitations": "1",
+        "mesh_cells": "416179"
+      },
+      "log": "benchmarks/results/openems/meander_2g4_openems.log",
+      "touchstone": "benchmarks/results/openems/meander_2g4_openems.s1p",
+      "command": [
+        "F:\\CopperWaveTools1\\Octave-11.3.0\\mingw64\\bin\\octave-cli.exe",
+        "--no-gui",
+        "--eval",
+        "addpath('F:/CopperWaveTools1/openEMS/matlab'); run('F:/CopperWave-master/benchmarks/results/openems/meander_2g4.m')"
+      ]
+    }
+  }
+}

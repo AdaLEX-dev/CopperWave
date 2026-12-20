@@ -1,0 +1,796 @@
+{
+  "schema": "copperwave.stage4.board.v1",
+  "generated_utc": "2026-12-20T20:57:42+00:00",
+  "board_name": "microstrip_50ohm",
+  "title": "50-ohm microstrip thru line (0.1-10 GHz)",
+  "class": "interconnect",
+  "board_path": "benchmarks/boards/microstrip_50ohm/microstrip_50ohm.kicad_pcb",
+  "touchstone_path": "benchmarks/results/microstrip_50ohm_copperwave_b580.s2p",
+  "touchstone_metadata": {
+    "port_count": 2,
+    "points": 101,
+    "frequency_start_ghz": 0.1,
+    "frequency_stop_ghz": 10.0,
+    "format": "RI",
+    "reference_ohm": 50.0
+  },
+  "command": [
+    "F:\\CopperWave-master\\target\\release\\copperwave.exe",
+    "--board",
+    "F:\\CopperWave-master\\benchmarks\\boards\\microstrip_50ohm\\microstrip_50ohm.kicad_pcb",
+    "--port-map",
+    "F:\\CopperWave-master\\benchmarks\\boards\\microstrip_50ohm\\board.json",
+    "--ports",
+    "2",
+    "--excite-port",
+    "all",
+    "--boundary",
+    "cpml",
+    "--cpml-cells",
+    "10",
+    "--cell-mm",
+    "0.25",
+    "--board-margin-cells",
+    "4",
+    "--courant",
+    "0.95",
+    "--steps",
+    "8000",
+    "--warmup",
+    "16",
+    "--frequency-ghz",
+    "5.0",
+    "--tau-steps",
+    "140.0",
+    "--amplitude",
+    "1.0",
+    "--freq-start-ghz",
+    "0.1",
+    "--freq-stop-ghz",
+    "10.0",
+    "--freq-points",
+    "101",
+    "--touchstone-format",
+    "ri",
+    "--touchstone",
+    "F:\\CopperWave-master\\benchmarks\\results\\microstrip_50ohm_copperwave_b580.s2p",
+    "--out",
+    "F:\\CopperWave-master\\benchmarks\\results\\microstrip_50ohm_copperwave_b580_ez.ppm",
+    "--voxel-out",
+    "F:\\CopperWave-master\\benchmarks\\results\\microstrip_50ohm_copperwave_b580_voxel.ppm"
+  ],
+  "host": {
+    "system": "Windows",
+    "release": "11",
+    "machine": "AMD64",
+    "python": "3.15.2"
+  },
+  "config": {
+    "simulation": {
+      "cell_mm": 0.25,
+      "air_margin_cells": 4,
+      "cpml_cells": 10,
+      "boundary": "cpml",
+      "courant": 0.95,
+      "warmup_steps": 16,
+      "steps": 8000,
+      "frequency_ghz": 5.0,
+      "tau_steps": 140.0,
+      "amplitude": 1.0
+    },
+    "frequency_sweep": {
+      "start_ghz": 0.1,
+      "stop_ghz": 10.0,
+      "points": 101
+    },
+    "ports": [
+      {
+        "name": "P1",
+        "cell": [
+          18,
+          33,
+          21
+        ],
+        "orientation": "+z",
+        "z0_ohm": 50.0,
+        "layer": "dielectric 1"
+      },
+      {
+        "name": "P2",
+        "cell": [
+          89,
+          33,
+          21
+        ],
+        "orientation": "+z",
+        "z0_ohm": 50.0,
+        "layer": "dielectric 1"
+      }
+    ],
+    "stackup": {
+      "layers": [
+        {
+          "name": "F.Cu",
+          "kind": "copper",
+          "thickness_mm": 0.035
+        },
+        {
+          "name": "dielectric 1",
+          "kind": "dielectric",
+          "thickness_mm": 0.25,
+          "epsilon_r": 4.4,
+          "loss_tangent": 0.02
+        },
+        {
+          "name": "In1.Cu",
+          "kind": "copper",
+          "thickness_mm": 0.035
+        },
+        {
+          "name": "dielectric 2",
+          "kind": "dielectric",
+          "thickness_mm": 1.2,
+          "epsilon_r": 4.4,
+          "loss_tangent": 0.02
+        },
+        {
+          "name": "B.Cu",
+          "kind": "copper",
+          "thickness_mm": 0.035
+        }
+      ]
+    }
+  },
+  "voxel": {
+    "board_bbox_mm": {
+      "x": [
+        100.0,
+        120.0
+      ],
+      "y": [
+        100.0,
+        110.0
+      ]
+    },
+    "grid_dims": [
+      108,
+      68,
+      37
+    ],
+    "padded_dims": [
+      128,
+      70,
+      39
+    ],
+    "active_cells": 271728,
+    "padded_cells": 349440,
+    "board_offset_cells": [
+      14,
+      14,
+      14
+    ],
+    "board_span_cells": [
+      80,
+      40,
+      9
+    ],
+    "cell_mm": 0.25,
+    "air_margin_cells": 4,
+    "cpml_margin_cells": 10,
+    "stackup_layers": "F.Cu[22..23] copper 0.035mm/1z | dielectric 1[21..22] FR-4 0.250mm/1z eps_r=4.40 | In1.Cu[20..21] copper 0.035mm/1z | dielectric 2[15..20] FR-4 1.200mm/5z eps_r=4.40 | B.Cu[14..15] copper 0.035mm/1z",
+    "vacuum_cells": 248944,
+    "fr4_cells": 19184,
+    "pec_cells": 3600,
+    "total_cells": 271728,
+    "copper_fill_percent": 1.32,
+    "warnings": [
+      "3 copper layer(s) are thinner than cell size 0.250 mm; each snapped to 1 z cell (conservative overfill)",
+      "4 via/through-hole drill hole(s) are not resolved at cell size 0.250 mm (hole radius <= conservative margin); conservatively filled as solid PEC barrels"
+    ]
+  },
+  "samples": [
+    {
+      "adapter": "Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]",
+      "grid_dims": [
+        108,
+        68,
+        37
+      ],
+      "active_cells": 271728,
+      "padded_dims": [
+        128,
+        70,
+        39
+      ],
+      "padded_cells": 349440,
+      "padding_pct": 28.6,
+      "row_stride_bytes": 512,
+      "interior_offset_bytes": 32,
+      "cell_mm": 0.25,
+      "air_margin_cells": 4,
+      "cpml_margin_cells": 10,
+      "board_offset_cells": [
+        14,
+        14,
+        14
+      ],
+      "board_span_cells": [
+        80,
+        40,
+        9
+      ],
+      "voxel_grid_dims": [
+        108,
+        68,
+        37
+      ],
+      "voxel_padded_dims": [
+        128,
+        70,
+        39
+      ],
+      "copper_fill_percent": 1.32,
+      "board_bbox_mm": {
+        "x": [
+          100.0,
+          120.0
+        ],
+        "y": [
+          100.0,
+          110.0
+        ]
+      },
+      "outline_loop_count": 1,
+      "outline_fallback_bbox": false,
+      "stackup_source": "parsed",
+      "stackup_layers": "F.Cu[22..23] copper 0.035mm/1z | dielectric 1[21..22] FR-4 0.250mm/1z eps_r=4.40 | In1.Cu[20..21] copper 0.035mm/1z | dielectric 2[15..20] FR-4 1.200mm/5z eps_r=4.40 | B.Cu[14..15] copper 0.035mm/1z",
+      "vacuum_cells": 248944,
+      "fr4_cells": 19184,
+      "pec_cells": 3600,
+      "total_voxel_cells": 271728,
+      "port_count": 2,
+      "port_gap_cells_cleared": 0,
+      "device_total_mib_reported": 14.37,
+      "param_slots": 8016,
+      "param_stride_bytes": 256,
+      "cpml_cells": 10,
+      "cpml_order": 3,
+      "cpml_r0": 1e-08,
+      "cpml_kappa_max": 5.0,
+      "cpml_alpha_max": 0.05,
+      "cpml_psi_slabs": 24,
+      "dx_mm": 0.25,
+      "dt_ps": 0.4574,
+      "courant": 0.95,
+      "ce_base": 206.63,
+      "ch": 0.001456,
+      "pulse_f0_ghz": 5.0,
+      "pulse_tau_steps": 140.0,
+      "pulse_t0_steps": 420.0,
+      "pulse_amplitude_v": 1.0,
+      "excitation_fft": {
+        "fft_len": 16384,
+        "peak_ghz": 5.157,
+        "minus3db_band_ghz": [
+          2.669,
+          7.873
+        ],
+        "dc_peak_db": -118.4
+      },
+      "excitation_runs": 2,
+      "sparam_ports": 2,
+      "timed_steps": 8000,
+      "excitation_count": 2,
+      "timesteps": 8000,
+      "total_steps": 16000,
+      "cell_updates": 4347648000,
+      "wall_s": 0.895653,
+      "mcells_per_sec": 4854.16,
+      "effective_gbs": 234.21,
+      "percent_peak": 51.36,
+      "traffic_gb": 209.774,
+      "sparam_summary": {
+        "port_count": 2,
+        "points": 101,
+        "start_ghz": 0.1,
+        "stop_ghz": 10.0,
+        "z0_ohm": 50.0,
+        "valid_columns": 202,
+        "total_columns": 202,
+        "low_energy_columns": 0
+      },
+      "passivity_cli": {
+        "pass": true,
+        "max_column_power": 1.0047,
+        "worst_frequency_ghz": 8.02,
+        "worst_port": 1,
+        "tolerance": 0.02
+      },
+      "reciprocity_cli": {
+        "pass": true,
+        "max_abs_delta": 0.00148,
+        "worst_frequency_ghz": 8.416,
+        "rms_abs_delta": 0.00052,
+        "samples": 101,
+        "tolerance": 0.05
+      },
+      "return_loss_dip": {
+        "s11_db": -33.92,
+        "frequency_ghz": 2.575
+      },
+      "touchstone_path_reported": "F:\\CopperWave-master\\benchmarks\\results\\microstrip_50ohm_copperwave_b580.s2p",
+      "touchstone_format": "RI",
+      "touchstone_kind": "s2p",
+      "ports": [
+        {
+          "name": "P1",
+          "cell": [
+            18,
+            33,
+            21
+          ],
+          "orientation": "+z",
+          "z0_ohm": 50.0,
+          "layer": "dielectric 1"
+        },
+        {
+          "name": "P2",
+          "cell": [
+            89,
+            33,
+            21
+          ],
+          "orientation": "+z",
+          "z0_ohm": 50.0,
+          "layer": "dielectric 1"
+        }
+      ],
+      "warnings": [
+        "3 copper layer(s) are thinner than cell size 0.250 mm; each snapped to 1 z cell (conservative overfill)",
+        "4 via/through-hole drill hole(s) are not resolved at cell size 0.250 mm (hole radius <= conservative margin); conservatively filled as solid PEC barrels"
+      ],
+      "memory": {
+        "field_bytes_each": 1397760,
+        "fields_bytes_total": 8386560,
+        "material_bytes": 67932,
+        "params_bytes": 2052096,
+        "cpml_psi_bytes": 4433920,
+        "cpml_lut_bytes": 3072,
+        "port_vi_bytes": 128256,
+        "port_table_bytes": 528,
+        "total_device_bytes": 15072364,
+        "total_device_mib": 14.374126434326172
+      }
+    },
+    {
+      "adapter": "Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]",
+      "grid_dims": [
+        108,
+        68,
+        37
+      ],
+      "active_cells": 271728,
+      "padded_dims": [
+        128,
+        70,
+        39
+      ],
+      "padded_cells": 349440,
+      "padding_pct": 28.6,
+      "row_stride_bytes": 512,
+      "interior_offset_bytes": 32,
+      "cell_mm": 0.25,
+      "air_margin_cells": 4,
+      "cpml_margin_cells": 10,
+      "board_offset_cells": [
+        14,
+        14,
+        14
+      ],
+      "board_span_cells": [
+        80,
+        40,
+        9
+      ],
+      "voxel_grid_dims": [
+        108,
+        68,
+        37
+      ],
+      "voxel_padded_dims": [
+        128,
+        70,
+        39
+      ],
+      "copper_fill_percent": 1.32,
+      "board_bbox_mm": {
+        "x": [
+          100.0,
+          120.0
+        ],
+        "y": [
+          100.0,
+          110.0
+        ]
+      },
+      "outline_loop_count": 1,
+      "outline_fallback_bbox": false,
+      "stackup_source": "parsed",
+      "stackup_layers": "F.Cu[22..23] copper 0.035mm/1z | dielectric 1[21..22] FR-4 0.250mm/1z eps_r=4.40 | In1.Cu[20..21] copper 0.035mm/1z | dielectric 2[15..20] FR-4 1.200mm/5z eps_r=4.40 | B.Cu[14..15] copper 0.035mm/1z",
+      "vacuum_cells": 248944,
+      "fr4_cells": 19184,
+      "pec_cells": 3600,
+      "total_voxel_cells": 271728,
+      "port_count": 2,
+      "port_gap_cells_cleared": 0,
+      "device_total_mib_reported": 14.37,
+      "param_slots": 8016,
+      "param_stride_bytes": 256,
+      "cpml_cells": 10,
+      "cpml_order": 3,
+      "cpml_r0": 1e-08,
+      "cpml_kappa_max": 5.0,
+      "cpml_alpha_max": 0.05,
+      "cpml_psi_slabs": 24,
+      "dx_mm": 0.25,
+      "dt_ps": 0.4574,
+      "courant": 0.95,
+      "ce_base": 206.63,
+      "ch": 0.001456,
+      "pulse_f0_ghz": 5.0,
+      "pulse_tau_steps": 140.0,
+      "pulse_t0_steps": 420.0,
+      "pulse_amplitude_v": 1.0,
+      "excitation_fft": {
+        "fft_len": 16384,
+        "peak_ghz": 5.157,
+        "minus3db_band_ghz": [
+          2.669,
+          7.873
+        ],
+        "dc_peak_db": -118.4
+      },
+      "excitation_runs": 2,
+      "sparam_ports": 2,
+      "timed_steps": 8000,
+      "excitation_count": 2,
+      "timesteps": 8000,
+      "total_steps": 16000,
+      "cell_updates": 4347648000,
+      "wall_s": 0.915532,
+      "mcells_per_sec": 4748.77,
+      "effective_gbs": 229.13,
+      "percent_peak": 50.25,
+      "traffic_gb": 209.774,
+      "sparam_summary": {
+        "port_count": 2,
+        "points": 101,
+        "start_ghz": 0.1,
+        "stop_ghz": 10.0,
+        "z0_ohm": 50.0,
+        "valid_columns": 202,
+        "total_columns": 202,
+        "low_energy_columns": 0
+      },
+      "passivity_cli": {
+        "pass": true,
+        "max_column_power": 1.0047,
+        "worst_frequency_ghz": 8.02,
+        "worst_port": 1,
+        "tolerance": 0.02
+      },
+      "reciprocity_cli": {
+        "pass": true,
+        "max_abs_delta": 0.00148,
+        "worst_frequency_ghz": 8.416,
+        "rms_abs_delta": 0.00052,
+        "samples": 101,
+        "tolerance": 0.05
+      },
+      "return_loss_dip": {
+        "s11_db": -33.92,
+        "frequency_ghz": 2.575
+      },
+      "touchstone_path_reported": "F:\\CopperWave-master\\benchmarks\\results\\microstrip_50ohm_copperwave_b580.s2p",
+      "touchstone_format": "RI",
+      "touchstone_kind": "s2p",
+      "ports": [
+        {
+          "name": "P1",
+          "cell": [
+            18,
+            33,
+            21
+          ],
+          "orientation": "+z",
+          "z0_ohm": 50.0,
+          "layer": "dielectric 1"
+        },
+        {
+          "name": "P2",
+          "cell": [
+            89,
+            33,
+            21
+          ],
+          "orientation": "+z",
+          "z0_ohm": 50.0,
+          "layer": "dielectric 1"
+        }
+      ],
+      "warnings": [
+        "3 copper layer(s) are thinner than cell size 0.250 mm; each snapped to 1 z cell (conservative overfill)",
+        "4 via/through-hole drill hole(s) are not resolved at cell size 0.250 mm (hole radius <= conservative margin); conservatively filled as solid PEC barrels"
+      ],
+      "memory": {
+        "field_bytes_each": 1397760,
+        "fields_bytes_total": 8386560,
+        "material_bytes": 67932,
+        "params_bytes": 2052096,
+        "cpml_psi_bytes": 4433920,
+        "cpml_lut_bytes": 3072,
+        "port_vi_bytes": 128256,
+        "port_table_bytes": 528,
+        "total_device_bytes": 15072364,
+        "total_device_mib": 14.374126434326172
+      }
+    },
+    {
+      "adapter": "Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]",
+      "grid_dims": [
+        108,
+        68,
+        37
+      ],
+      "active_cells": 271728,
+      "padded_dims": [
+        128,
+        70,
+        39
+      ],
+      "padded_cells": 349440,
+      "padding_pct": 28.6,
+      "row_stride_bytes": 512,
+      "interior_offset_bytes": 32,
+      "cell_mm": 0.25,
+      "air_margin_cells": 4,
+      "cpml_margin_cells": 10,
+      "board_offset_cells": [
+        14,
+        14,
+        14
+      ],
+      "board_span_cells": [
+        80,
+        40,
+        9
+      ],
+      "voxel_grid_dims": [
+        108,
+        68,
+        37
+      ],
+      "voxel_padded_dims": [
+        128,
+        70,
+        39
+      ],
+      "copper_fill_percent": 1.32,
+      "board_bbox_mm": {
+        "x": [
+          100.0,
+          120.0
+        ],
+        "y": [
+          100.0,
+          110.0
+        ]
+      },
+      "outline_loop_count": 1,
+      "outline_fallback_bbox": false,
+      "stackup_source": "parsed",
+      "stackup_layers": "F.Cu[22..23] copper 0.035mm/1z | dielectric 1[21..22] FR-4 0.250mm/1z eps_r=4.40 | In1.Cu[20..21] copper 0.035mm/1z | dielectric 2[15..20] FR-4 1.200mm/5z eps_r=4.40 | B.Cu[14..15] copper 0.035mm/1z",
+      "vacuum_cells": 248944,
+      "fr4_cells": 19184,
+      "pec_cells": 3600,
+      "total_voxel_cells": 271728,
+      "port_count": 2,
+      "port_gap_cells_cleared": 0,
+      "device_total_mib_reported": 14.37,
+      "param_slots": 8016,
+      "param_stride_bytes": 256,
+      "cpml_cells": 10,
+      "cpml_order": 3,
+      "cpml_r0": 1e-08,
+      "cpml_kappa_max": 5.0,
+      "cpml_alpha_max": 0.05,
+      "cpml_psi_slabs": 24,
+      "dx_mm": 0.25,
+      "dt_ps": 0.4574,
+      "courant": 0.95,
+      "ce_base": 206.63,
+      "ch": 0.001456,
+      "pulse_f0_ghz": 5.0,
+      "pulse_tau_steps": 140.0,
+      "pulse_t0_steps": 420.0,
+      "pulse_amplitude_v": 1.0,
+      "excitation_fft": {
+        "fft_len": 16384,
+        "peak_ghz": 5.157,
+        "minus3db_band_ghz": [
+          2.669,
+          7.873
+        ],
+        "dc_peak_db": -118.4
+      },
+      "excitation_runs": 2,
+      "sparam_ports": 2,
+      "timed_steps": 8000,
+      "excitation_count": 2,
+      "timesteps": 8000,
+      "total_steps": 16000,
+      "cell_updates": 4347648000,
+      "wall_s": 0.924201,
+      "mcells_per_sec": 4704.22,
+      "effective_gbs": 226.98,
+      "percent_peak": 49.78,
+      "traffic_gb": 209.774,
+      "sparam_summary": {
+        "port_count": 2,
+        "points": 101,
+        "start_ghz": 0.1,
+        "stop_ghz": 10.0,
+        "z0_ohm": 50.0,
+        "valid_columns": 202,
+        "total_columns": 202,
+        "low_energy_columns": 0
+      },
+      "passivity_cli": {
+        "pass": true,
+        "max_column_power": 1.0047,
+        "worst_frequency_ghz": 8.02,
+        "worst_port": 1,
+        "tolerance": 0.02
+      },
+      "reciprocity_cli": {
+        "pass": true,
+        "max_abs_delta": 0.00148,
+        "worst_frequency_ghz": 8.416,
+        "rms_abs_delta": 0.00052,
+        "samples": 101,
+        "tolerance": 0.05
+      },
+      "return_loss_dip": {
+        "s11_db": -33.92,
+        "frequency_ghz": 2.575
+      },
+      "touchstone_path_reported": "F:\\CopperWave-master\\benchmarks\\results\\microstrip_50ohm_copperwave_b580.s2p",
+      "touchstone_format": "RI",
+      "touchstone_kind": "s2p",
+      "ports": [
+        {
+          "name": "P1",
+          "cell": [
+            18,
+            33,
+            21
+          ],
+          "orientation": "+z",
+          "z0_ohm": 50.0,
+          "layer": "dielectric 1"
+        },
+        {
+          "name": "P2",
+          "cell": [
+            89,
+            33,
+            21
+          ],
+          "orientation": "+z",
+          "z0_ohm": 50.0,
+          "layer": "dielectric 1"
+        }
+      ],
+      "warnings": [
+        "3 copper layer(s) are thinner than cell size 0.250 mm; each snapped to 1 z cell (conservative overfill)",
+        "4 via/through-hole drill hole(s) are not resolved at cell size 0.250 mm (hole radius <= conservative margin); conservatively filled as solid PEC barrels"
+      ],
+      "memory": {
+        "field_bytes_each": 1397760,
+        "fields_bytes_total": 8386560,
+        "material_bytes": 67932,
+        "params_bytes": 2052096,
+        "cpml_psi_bytes": 4433920,
+        "cpml_lut_bytes": 3072,
+        "port_vi_bytes": 128256,
+        "port_table_bytes": 528,
+        "total_device_bytes": 15072364,
+        "total_device_mib": 14.374126434326172
+      }
+    }
+  ],
+  "summary": {
+    "wall_s": {
+      "min": 0.895653,
+      "median": 0.915532,
+      "mean": 0.9117953333333334,
+      "max": 0.924201,
+      "stdev": 0.0146362250711491
+    },
+    "mcells_per_sec": {
+      "min": 4704.22,
+      "median": 4748.77,
+      "mean": 4769.05,
+      "max": 4854.16,
+      "stdev": 76.99973831124339
+    },
+    "effective_gbs": {
+      "min": 226.98,
+      "median": 229.13,
+      "mean": 230.10666666666665,
+      "max": 234.21,
+      "stdev": 3.7126315913827757
+    },
+    "percent_peak": {
+      "min": 49.78,
+      "median": 50.25,
+      "mean": 50.46333333333333,
+      "max": 51.36,
+      "stdev": 0.8113158036999724
+    }
+  },
+  "s_parameters": {
+    "s11": {
+      "min_db": -33.9176,
+      "min_frequency_ghz": 2.575,
+      "max_db": -2.4041,
+      "max_frequency_ghz": 10.0
+    },
+    "resonance": {
+      "frequency_ghz": 2.575,
+      "dip_db": -33.9176
+    },
+    "passivity": {
+      "pass": true,
+      "max_column_power": 1.004657,
+      "by_port": [
+        {
+          "port": 1,
+          "frequency_ghz": 8.02,
+          "max_column_power": 1.004657
+        },
+        {
+          "port": 2,
+          "frequency_ghz": 8.02,
+          "max_column_power": 1.002862
+        }
+      ]
+    },
+    "s21": {
+      "min_db": -3.7633,
+      "min_frequency_ghz": 10.0,
+      "max_db": -0.0026,
+      "max_frequency_ghz": 2.575
+    },
+    "s12": {
+      "min_db": -3.761,
+      "min_frequency_ghz": 10.0,
+      "max_db": -0.0024,
+      "max_frequency_ghz": 2.575
+    },
+    "s22": {
+      "min_db": -35.1312,
+      "min_frequency_ghz": 2.575,
+      "max_db": -2.4104,
+      "max_frequency_ghz": 10.0
+    },
+    "reciprocity": {
+      "pass": true,
+      "max_abs_delta": 0.001478,
+      "worst_frequency_ghz": 8.416,
+      "rms_abs_delta": 0.000525
+    },
+    "s11_at_2.4ghz_db": -20.8282,
+    "s21_at_2.4ghz_db": -0.0458
+  }
+}

@@ -1,0 +1,154 @@
+(kicad_pcb (version 20260114) (generator "pcbnew") (generator_version "10.0")
+
+  (general
+    (thickness 1.555)
+    (legacy_teardrops no)
+  )
+
+  (paper "A4")
+
+  (layers
+    (0 "F.Cu" signal)
+    (1 "In1.Cu" signal)
+    (31 "B.Cu" signal)
+    (36 "B.SilkS" user "B.Silkscreen")
+    (37 "F.SilkS" user "F.Silkscreen")
+    (44 "Edge.Cuts" user)
+    (46 "B.CrtYd" user "B.Courtyard")
+    (47 "F.CrtYd" user "F.Courtyard")
+    (48 "B.Fab" user)
+    (49 "F.Fab" user)
+  )
+
+  (setup
+    (stackup
+      (layer "F.SilkS" (type "Top Silk Screen"))
+      (layer "F.Paste" (type "Top Solder Paste"))
+      (layer "F.Mask" (type "Top Solder Mask") (thickness 0.01))
+      (layer "F.Cu" (type "copper") (thickness 0.035))
+      (layer "dielectric 1" (type "prepreg") (thickness 0.25) (material "FR4") (epsilon_r 4.4) (loss_tangent 0.02))
+      (layer "In1.Cu" (type "copper") (thickness 0.035))
+      (layer "dielectric 2" (type "core") (thickness 1.2) (material "FR4") (epsilon_r 4.4) (loss_tangent 0.02))
+      (layer "B.Cu" (type "copper") (thickness 0.035))
+      (layer "B.Mask" (type "Bottom Solder Mask") (thickness 0.01))
+      (layer "B.Paste" (type "Bottom Solder Paste"))
+      (layer "B.SilkS" (type "Bottom Silk Screen"))
+      (copper_finish "None")
+      (dielectric_constraints no)
+    )
+    (pad_to_mask_clearance 0.05)
+    (allow_soldermask_bridges_in_footprints no)
+  )
+
+  (net 0 "")
+  (net 1 "GND")
+  (net 2 "ANT")
+
+  (footprint "CopperWave:EdgeLaunch"
+    (layer "F.Cu")
+    (at 212.0 219.0 0)
+    (property "Reference" "J1" (at 0 -1.2 0) (layer "F.SilkS")
+      (effects (font (size 1 1) (thickness 0.15))))
+    (property "Value" "FEED" (at 0 1.2 0) (layer "F.Fab")
+      (effects (font (size 1 1) (thickness 0.15))))
+    (attr smd)
+    (pad "1" smd rect (at 0 0 0) (size 1.0 0.8) (layers "F.Cu" "F.Mask" "F.Paste") (net 2 "ANT"))
+  )
+
+  (segment (start 212.0 219.0) (end 212.0 212.5) (width 0.43) (layer "F.Cu") (net 2))
+  (segment (start 212.0 212.5) (end 207.0 212.5) (width 0.43) (layer "F.Cu") (net 2))
+
+  (segment (start 204.375 213.875) (end 204.375 210.0) (width 0.43) (layer "F.Cu") (net 2))
+  (segment (start 204.375 210.0) (end 212.0 210.0) (width 0.43) (layer "F.Cu") (net 2))
+
+  (segment (start 212.0 210.0) (end 212.0 203.25) (width 0.5) (layer "F.Cu") (net 2))
+  (segment (start 212.0 203.25) (end 214.5 203.25) (width 0.5) (layer "F.Cu") (net 2))
+  (segment (start 214.5 203.25) (end 214.5 207.25) (width 0.5) (layer "F.Cu") (net 2))
+  (segment (start 214.5 207.25) (end 217.0 207.25) (width 0.5) (layer "F.Cu") (net 2))
+  (segment (start 217.0 207.25) (end 217.0 203.25) (width 0.5) (layer "F.Cu") (net 2))
+  (segment (start 217.0 203.25) (end 219.5 203.25) (width 0.5) (layer "F.Cu") (net 2))
+  (segment (start 219.5 203.25) (end 219.5 207.25) (width 0.5) (layer "F.Cu") (net 2))
+
+  (via (at 204.375 213.875) (size 0.6) (drill 0.3) (layers "F.Cu" "In1.Cu") (net 2))
+
+  (via (at 201.0 211.0) (size 0.6) (drill 0.3) (layers "F.Cu" "In1.Cu") (net 1))
+  (via (at 223.0 211.0) (size 0.6) (drill 0.3) (layers "F.Cu" "In1.Cu") (net 1))
+  (via (at 201.0 218.5) (size 0.6) (drill 0.3) (layers "F.Cu" "In1.Cu") (net 1))
+  (via (at 223.0 218.5) (size 0.6) (drill 0.3) (layers "F.Cu" "In1.Cu") (net 1))
+
+  (zone (net 1) (net_name "GND") (layer "In1.Cu")
+    (hatch edge 0.5)
+    (connect_pads (clearance 0.2))
+    (min_thickness 0.25)
+    (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.3))
+    (polygon
+      (pts
+        (xy 200.05 210.05) (xy 223.95 210.05) (xy 223.95 219.95) (xy 200.05 219.95)
+      )
+    )
+    (filled_polygon
+      (layer "In1.Cu")
+      (pts
+        (xy 200.05 210.05) (xy 223.95 210.05) (xy 223.95 211.5) (xy 200.05 211.5)
+      )
+    )
+    (filled_polygon
+      (layer "In1.Cu")
+      (pts
+        (xy 200.05 216.5) (xy 223.95 216.5) (xy 223.95 219.95) (xy 200.05 219.95)
+      )
+    )
+    (filled_polygon
+      (layer "In1.Cu")
+      (pts
+        (xy 200.05 211.5) (xy 203.25 211.5) (xy 203.25 216.5) (xy 200.05 216.5)
+      )
+    )
+    (filled_polygon
+      (layer "In1.Cu")
+      (pts
+        (xy 209.0 211.5) (xy 223.95 211.5) (xy 223.95 216.5) (xy 209.0 216.5)
+      )
+    )
+  )
+
+  (zone (net 2) (net_name "ANT") (layer "In1.Cu")
+    (hatch edge 0.5)
+    (min_thickness 0.25)
+    (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.3))
+    (polygon
+      (pts
+        (xy 203.75 212.0) (xy 208.5 212.0) (xy 208.5 216.0) (xy 203.75 216.0)
+      )
+    )
+    (filled_polygon
+      (layer "In1.Cu")
+      (pts
+        (xy 203.75 212.0) (xy 208.5 212.0) (xy 208.5 216.0) (xy 203.75 216.0)
+      )
+    )
+  )
+
+  (zone (net 2) (net_name "ANT") (layer "F.Cu")
+    (hatch edge 0.5)
+    (min_thickness 0.25)
+    (fill yes (thermal_gap 0.3) (thermal_bridge_width 0.3))
+    (polygon
+      (pts
+        (xy 205.5 212.5) (xy 207.0 212.5) (xy 207.0 212.75) (xy 205.5 212.75)
+      )
+    )
+    (filled_polygon
+      (layer "F.Cu")
+      (pts
+        (xy 205.5 212.5) (xy 207.0 212.5) (xy 207.0 212.75) (xy 205.5 212.75)
+      )
+    )
+  )
+
+  (gr_line (start 200 200) (end 224 200) (stroke (width 0.1) (type default)) (layer "Edge.Cuts"))
+  (gr_line (start 224 200) (end 224 220) (stroke (width 0.1) (type default)) (layer "Edge.Cuts"))
+  (gr_line (start 224 220) (end 200 220) (stroke (width 0.1) (type default)) (layer "Edge.Cuts"))
+  (gr_line (start 200 220) (end 200 200) (stroke (width 0.1) (type default)) (layer "Edge.Cuts"))
+
+)

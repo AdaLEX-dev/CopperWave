@@ -1,0 +1,80 @@
+args = "microstrip_50ohm.xml"  --legacyHDF5Dumps
+ ---------------------------------------------------------------------- 
+ | openEMS 64bit -- version v0.37.0
+ | (C) 2010-2026 Thorsten Liebig <thorsten.liebig@gmx.de>  GPL license
+ ---------------------------------------------------------------------- 
+	Used external libraries:
+		CSXCAD -- Version: v0.7.0
+		hdf5   -- Version: 2.2.0
+		          compiled against: HDF5 library version: 2.2.0
+		tinyxml -- compiled against: 2.6.2
+		fparser
+		boost  -- compiled against: 1_91
+		vtk -- Version: 9.3.20231030
+		       compiled against: 9.3.20231030
+
+openEMS - dumping all fields using the legacy HDF5 file format as required for Octave/Matlab import
+Create FDTD operator (compressed SSE + multi-threading)
+FDTD simulation size: 111x72x30 --> 239760 FDTD cells 
+FDTD timestep is: 2.52901e-13 s; Nyquist rate: 175 timesteps @1.12975e+10 Hz
+Excitation signal length is: 1831 timesteps (4.63061e-10s)
+Max. number of timesteps: 1000000 ( --> 546.15 * Excitation signal length)
+Create FDTD engine (compressed SSE + multi-threading)
+Running FDTD engine... this may take a while... grab a cup of coffee?!?
+[@        4s] Timestep:          258 || Speed:   15.5 MC/s (1.551e-02 s/TS) || Energy: ~4.96e-22 (- 0.00dB)
+[@        8s] Timestep:          731 || Speed:   28.0 MC/s (8.561e-03 s/TS) || Energy: ~3.70e-18 (- 0.00dB)
+[@       12s] Timestep:         1419 || Speed:   38.9 MC/s (6.159e-03 s/TS) || Energy: ~2.98e-17 (- 0.05dB)
+[@       16s] Timestep:         2193 || Speed:   44.2 MC/s (5.422e-03 s/TS) || Energy: ~6.96e-19 (-16.37dB)
+[@       20s] Timestep:         3053 || Speed:   50.9 MC/s (4.707e-03 s/TS) || Energy: ~5.18e-20 (-27.65dB)
+[@       24s] Timestep:         3956 || Speed:   52.1 MC/s (4.606e-03 s/TS) || Energy: ~1.78e-20 (-32.29dB)
+[@       28s] Timestep:         4859 || Speed:   52.4 MC/s (4.579e-03 s/TS) || Energy: ~9.55e-21 (-34.99dB)
+[@       32s] Timestep:         5805 || Speed:   54.3 MC/s (4.412e-03 s/TS) || Energy: ~7.84e-21 (-35.85dB)
+[@       37s] Timestep:         6794 || Speed:   57.7 MC/s (4.156e-03 s/TS) || Energy: ~5.79e-21 (-37.16dB)
+[@       41s] Timestep:         7740 || Speed:   54.9 MC/s (4.364e-03 s/TS) || Energy: ~3.85e-21 (-38.94dB)
+Multithreaded Engine: Best performance found using 9 threads.
+[@       45s] Timestep:         8729 || Speed:   57.2 MC/s (4.190e-03 s/TS) || Energy: ~2.45e-21 (-40.91dB)
+RunFDTD: end-criteria of -40.00dB reached after 8729 timesteps (-40.91dB)
+Time for 8729 iterations with 239760.00 cells : 45.38 sec
+Speed: 46.12 MCells/s 
+openEMS microstrip_50ohm excitation 1/2 finished in 46.362 s
+args = "microstrip_50ohm.xml"  --legacyHDF5Dumps
+ ---------------------------------------------------------------------- 
+ | openEMS 64bit -- version v0.37.0
+ | (C) 2010-2026 Thorsten Liebig <thorsten.liebig@gmx.de>  GPL license
+ ---------------------------------------------------------------------- 
+	Used external libraries:
+		CSXCAD -- Version: v0.7.0
+		hdf5   -- Version: 2.2.0
+		          compiled against: HDF5 library version: 2.2.0
+		tinyxml -- compiled against: 2.6.2
+		fparser
+		boost  -- compiled against: 1_91
+		vtk -- Version: 9.3.20231030
+		       compiled against: 9.3.20231030
+
+openEMS - dumping all fields using the legacy HDF5 file format as required for Octave/Matlab import
+Create FDTD operator (compressed SSE + multi-threading)
+FDTD simulation size: 111x72x30 --> 239760 FDTD cells 
+FDTD timestep is: 2.52901e-13 s; Nyquist rate: 175 timesteps @1.12975e+10 Hz
+Excitation signal length is: 1831 timesteps (4.63061e-10s)
+Max. number of timesteps: 1000000 ( --> 546.15 * Excitation signal length)
+Create FDTD engine (compressed SSE + multi-threading)
+Running FDTD engine... this may take a while... grab a cup of coffee?!?
+[@        4s] Timestep:          301 || Speed:   15.5 MC/s (1.549e-02 s/TS) || Energy: ~7.77e-22 (- 0.00dB)
+[@        8s] Timestep:          774 || Speed:   28.1 MC/s (8.542e-03 s/TS) || Energy: ~4.36e-18 (- 0.00dB)
+[@       12s] Timestep:         1462 || Speed:   39.0 MC/s (6.153e-03 s/TS) || Energy: ~1.74e-17 (- 2.39dB)
+[@       17s] Timestep:         2236 || Speed:   44.2 MC/s (5.425e-03 s/TS) || Energy: ~5.45e-19 (-17.43dB)
+[@       21s] Timestep:         3096 || Speed:   50.7 MC/s (4.730e-03 s/TS) || Energy: ~4.80e-20 (-27.98dB)
+[@       25s] Timestep:         3999 || Speed:   52.0 MC/s (4.614e-03 s/TS) || Energy: ~1.70e-20 (-32.49dB)
+[@       29s] Timestep:         4859 || Speed:   49.3 MC/s (4.860e-03 s/TS) || Energy: ~9.55e-21 (-34.99dB)
+Multithreaded Engine: Best performance found using 6 threads.
+[@       33s] Timestep:         5762 || Speed:   53.3 MC/s (4.499e-03 s/TS) || Energy: ~7.91e-21 (-35.81dB)
+[@       37s] Timestep:         6622 || Speed:   51.0 MC/s (4.697e-03 s/TS) || Energy: ~6.18e-21 (-36.89dB)
+[@       41s] Timestep:         7525 || Speed:   51.9 MC/s (4.617e-03 s/TS) || Energy: ~4.25e-21 (-38.51dB)
+[@       45s] Timestep:         8385 || Speed:   51.5 MC/s (4.658e-03 s/TS) || Energy: ~2.85e-21 (-40.24dB)
+RunFDTD: end-criteria of -40.00dB reached after 8385 timesteps (-40.24dB)
+Time for 8385 iterations with 239760.00 cells : 45.82 sec
+Speed: 43.87 MCells/s 
+openEMS microstrip_50ohm excitation 2/2 finished in 46.712 s
+openEMS total wall time: 93.074 s
+

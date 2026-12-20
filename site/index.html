@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CopperWave — GPU 3D FDTD for KiCad PCBs</title>
+<meta name="description" content="Open-source, vendor-agnostic GPU 3D FDTD electromagnetic simulator for KiCad PCBs. Pure Rust and WGSL on Vulkan.">
+<meta name="theme-color" content="#f3f0e8">
+<meta property="og:title" content="CopperWave — GPU 3D FDTD for KiCad PCBs">
+<meta property="og:description" content="Vulkan/WGSL 3D FDTD for KiCad PCBs: 101.7×/125.4× faster than openEMS 0.37 on an Arc B580.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://adalex-dev.github.io/CopperWave/assets/wave-poster.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://adalex-dev.github.io/CopperWave/assets/wave-poster.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead wrap">
+<a class="brand" href="#top" aria-label="CopperWave home">
+<span class="brand__mark" aria-hidden="true"></span>CopperWave
+</a>
+<nav aria-label="Primary">
+<a href="#simulation">Simulation</a>
+<a href="#performance">Performance</a>
+<a href="#architecture">Architecture</a>
+<a href="#roadmap">Roadmap</a>
+<a href="https://github.com/AdaLEX-dev/CopperWave">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<main id="main">
+<section class="hero wrap" aria-labelledby="hero-title">
+<div>
+<p class="kicker">Open source · GPU accelerated · 3D FDTD</p>
+<h1 id="hero-title">Full-wave EM for KiCad PCBs, without the <span class="accent">$50,000</span> seat.</h1>
+<p class="lede">CopperWave is a vendor-agnostic 3D FDTD simulator in pure Rust and WGSL. It runs on Vulkan, ships as one binary, and turns KiCad boards into S-parameters on a $250 GPU.</p>
+<div class="actions">
+<a class="btn btn--solid" href="https://github.com/AdaLEX-dev/CopperWave">View source <span aria-hidden="true">↗</span></a>
+<a class="btn" href="assets/copperwave.pdf">Read whitepaper (PDF)</a>
+<a class="btn" href="#simulation">See the field solve</a>
+</div>
+</div>
+<aside class="note" aria-label="Build status">
+<p class="mono-label">Build status</p>
+<p class="status"><span class="dot" aria-hidden="true"></span>v1.0 live on GitHub Pages</p>
+<p>GPU FDTD, CPML, KiCad import, Touchstone S-parameters, openEMS comparison, wave renders, paper and deployment files run on Intel Arc B580.</p>
+<p class="mono-label">Next</p>
+<p>Physical VNA validation <span class="dim">· lab work</span></p>
+</aside>
+</section>
+<section class="stats wrap" aria-label="CopperWave headline metrics">
+<div><strong>6,120</strong><span>Stage 1 MCells / s</span></div>
+<div><strong>3,002</strong><span>Stage 2 CPML MCells / s</span></div>
+<div><strong>102×</strong><span>microstrip vs openEMS</span></div>
+<div><strong>125×</strong><span>meander vs openEMS</span></div>
+</section>
+<section class="section wrap" id="simulation" aria-labelledby="simulation-title">
+<div class="section__head">
+<p class="section__num">01</p>
+<h2 id="simulation-title">Field solve</h2>
+</div>
+<div class="section__body split">
+<figure class="figure">
+<video autoplay muted loop playsinline poster="assets/wave-poster.png" width="640" height="640" aria-label="Looping 2D Ez CPML wave propagation on CopperWave Arc B580">
+<source src="assets/wave-loop.webm" type="video/webm">
+<source src="assets/wave-loop.mp4" type="video/mp4">
+<img src="assets/wave-poster.png" width="640" height="640" alt="Copper and cyan Ez wave rings absorbed by CPML boundaries on a 128x128x64 Yee grid.">
+</video>
+<figcaption><span class="mono-label">Fig. 1</span> CPML-absorbed <em>E<sub>z</sub></em> rings at <em>z</em> = 16 on a 128×128×64 Yee grid, rendered from 540 captured B580 steps (30 fps, 6 s, 640×640) with signed-log −40–0 dB scaling. WebM/MP4 loop; <a href="assets/wave-loop.gif">GIF fallback</a>.</figcaption>
+</figure>
+<div class="prose">
+<h3>One explicit time step, two coalesced passes</h3>
+<p>Each step dispatches <code>update_h</code> and then <code>update_e</code> over the staggered Yee lattice. Fields live in six halo-padded FP32 storage buffers; every 16-lane row access begins on a 32-byte sector boundary.</p>
+<h3>No per-step host sync</h3>
+<p>A 64-byte parameter block per timestep sits in a dynamic-offset uniform buffer. All 500 steps, including the Gaussian dipole samples, are recorded into one Vulkan command buffer and submitted as one batch.</p>
+<dl class="spec">
+<div><dt>Grid</dt><dd>128 × 128 × 64 = 1,048,576 cells</dd></div>
+<div><dt>Excitation</dt><dd>6 GHz zero-mean Gaussian dipole, τ = 60 steps</dd></div>
+<div><dt>CFL</dt><dd>S = 0.95 · Δx = 1 mm · Δt = 1.8295 ps</dd></div>
+<div><dt>Materials</dt><dd>2-bit IDs: vacuum, FR-4 (ε<sub>r</sub> = 4.4), PEC copper</dd></div>
+</dl>
+</div>
+</div>
+</section>
+<section class="section wrap" id="performance" aria-labelledby="performance-title">
+<div class="section__head">
+<p class="section__num">02</p>
+<h2 id="performance-title">Performance</h2>
+</div>
+<div class="section__body">
+<p class="lede lede--small">Intel Arc B580 (12 GB, 456 GB/s), Vulkan 101.9261, Windows 11, Ryzen 5 5600. openEMS 0.37.0 / Octave 11.3 on Ryzen 5 5600 (6–9 threads). Stage 1/2 median of 5 runs; Stage 4 median of 3.</p>
+<div class="table-wrap">
+<table>
+<caption>CopperWave B580 vs. openEMS CPU</caption>
+<thead><tr><th scope="col">Workload</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr><td>Stage 1 PEC kernel, 128×128×64, 500 steps</td><td>85.67 ms · 6,120.2 MCells/s · 295.3 GB/s · 28.65 MiB</td></tr>
+<tr><td>Stage 2 CPML, same grid, 10 cells/face</td><td>174.65 ms · 3,001.9 MCells/s · 144.84 GB/s · 38.66 MiB · −73.16 dB reflection</td></tr>
+<tr><td>Stage 4 microstrip 50 Ω, 108×68×37, 2×8,000 steps</td><td>915.5 ms · 4,748.8 MCells/s · S11 @ 2.4 GHz −20.8 dB · openEMS 93.07 s = <strong>101.7×</strong> · RMS ΔS21 0.87 dB</td></tr>
+<tr><td>Stage 4 meander 2.4 GHz, 124×108×37, 60,000 steps</td><td>5,737.9 ms · 5,181.4 MCells/s · S11 −20.44 dB @ 2.400 GHz · openEMS 719.46 s = <strong>125.4×</strong> · RMS ΔS11 2.93 dB</td></tr>
+</tbody>
+</table>
+</div>
+<p class="footnote">Effective bandwidth is the 48.25 B/cell-step lower bound, not a hardware counter. openEMS 0.37.0 used 6–9 multithreaded cores; microstrip reciprocity 0.0015 and passivity 1.0047 pass. Meander resonance: CW 2.400 vs openEMS 3.060 GHz (−0.66 GHz) from conservative 0.5→1.0 mm voxel dilation. Raw data: <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/stage4_summary.md">stage4_summary.md</a>.</p>
+</div>
+</section>
+<section class="section wrap" id="architecture" aria-labelledby="architecture-title">
+<div class="section__head">
+<p class="section__num">03</p>
+<h2 id="architecture-title">Architecture</h2>
+</div>
+<div class="section__body">
+<div class="cards">
+<article class="card">
+<p class="mono-label">crates/copperwave-core</p>
+<h3>GPU Yee engine</h3>
+<p>Rust + WGSL on wgpu 31 (Vulkan): SoA fields, 2-bit materials, face-only CPML, signed x/y/z lumped ports and S-parameter extraction.</p>
+<p class="card__status card__status--done">Stages 1–5 shipped</p>
+</article>
+<article class="card">
+<p class="mono-label">crates/copperwave-kicad</p>
+<h3>KiCad front-end</h3>
+<p>Zero-dependency KiCad 10/11 parser and conservative voxelizer for outline, stackup, pads, vias, tracks, zones and Edge.Cuts.</p>
+<p class="card__status card__status--done">Stage 3 shipped</p>
+</article>
+<article class="card">
+<p class="mono-label">benchmarks/ + Touchstone</p>
+<h3>S-parameters &amp; proof</h3>
+<p>50 Ω microstrip and 2.4 GHz meander boards, Touchstone v1.1 export and a real openEMS 0.37 comparison (101.7× / 125.4×).</p>
+<p class="card__status card__status--done">openEMS + paper verified</p>
+</article>
+</div>
+</div>
+</section>
+<section class="section wrap" id="roadmap" aria-labelledby="roadmap-title">
+<div class="section__head">
+<p class="section__num">04</p>
+<h2 id="roadmap-title">Roadmap</h2>
+</div>
+<div class="section__body">
+<ol class="roadmap">
+<li class="done"><span>01</span><div><h3>GPU kernel &amp; benchmark CLI</h3><p>Yee H/E WGSL passes, packed materials, PPM slice, GPU-vs-CPU reference tests, Arc B580 numbers.</p></div><em>Shipped</em></li>
+<li class="done"><span>02</span><div><h3>CPML + lumped ports</h3><p>Face-only CFS-CPML (−73.16 dB), Thevenin ports with on-GPU V/I recording.</p></div><em>Shipped</em></li>
+<li class="done"><span>03</span><div><h3>KiCad 10/11 import</h3><p>S-expression parser and conservative 3D copper/FR-4 voxelizer.</p></div><em>Shipped</em></li>
+<li class="done"><span>04</span><div><h3>Touchstone + openEMS harness</h3><p>Touchstone <code>.s2p</code>/<code>.s1p</code>, B580 board runs and real openEMS 0.37 comparison (101.7× / 125.4×).</p></div><em>Shipped</em></li>
+<li class="done"><span>05</span><div><h3>Wave-propagation renders</h3><p>Chunked 2D/3D capture, symlog colormap, looping GIF/WebM/MP4 on this page.</p></div><em>Shipped</em></li>
+<li class="done"><span>06</span><div><h3>Whitepaper</h3><p>10-page IEEEtran manuscript with B580 vs. openEMS results, figures and VNA roadmap.</p></div><em>Shipped</em></li>
+<li class="done"><span>07</span><div><h3>Release &amp; validation</h3><p>Live on GitHub Pages; physical VNA correlation remains future lab work.</p></div><em>Live</em></li>
+</ol>
+</div>
+</section>
+<section class="section wrap" id="reproduce" aria-labelledby="reproduce-title">
+<div class="section__head">
+<p class="section__num">05</p>
+<h2 id="reproduce-title">Reproduce</h2>
+</div>
+<div class="section__body split">
+<div class="prose">
+<h3>One binary, no CUDA</h3>
+<p>Build with Rust 1.87+ and a Vulkan 1.2 driver. Defaults reproduce the 28.65 MiB Stage 1 benchmark; <code>--board</code> imports KiCad, <code>--port-map</code> + <code>--touchstone</code> export S-parameters, and <code>--render-2d</code> captures wave frames.</p>
+<p>89 Rust and 10 Python tests cover layout, CPML, ports, KiCad, S-parameters, Touchstone and render/GIF output; <code>paper/build.ps1</code> syncs metrics and compiles the PDF.</p>
+</div>
+<pre><code><span class="dim"># Stage 4 boards + openEMS comparison</span>
+python benchmarks/scripts/run_board_bench.py --all --runs 3
+python benchmarks/scripts/run_openems.py --tools-dir F:/CopperWaveTools1
+<span class="dim"># Stage 5 looping wave render</span>
+copperwave --render-2d frames --gif site/assets/wave-loop.gif
+<span class="dim"># paper + tests</span>
+python paper/scripts/sync_metrics.py --check
+.\paper\build.ps1
+cargo test --workspace</code></pre>
+</div>
+</section>
+</main>
+<footer class="footer wrap">
+<p><strong>CopperWave</strong> · MIT / Apache-2.0 · no CUDA, no seat licences.</p>
+<p><a href="https://github.com/AdaLEX-dev/CopperWave">GitHub</a> · <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/paper/copperwave.tex">Whitepaper source</a> · <a href="assets/copperwave.pdf">Whitepaper PDF</a></p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,155 @@
+{
+  "schema": "copperwave.stage4.comparison.v1",
+  "generated_utc": "2026-12-20T21:25:46+00:00",
+  "board_name": "microstrip_50ohm",
+  "copperwave_touchstone": "benchmarks/results/microstrip_50ohm_copperwave_b580.s2p",
+  "openems_touchstone": "benchmarks/results/openems/microstrip_50ohm_openems.s2p",
+  "copperwave_metrics": {
+    "s11": {
+      "min_db": -33.9176,
+      "min_frequency_ghz": 2.575,
+      "max_db": -2.4041,
+      "max_frequency_ghz": 10.0
+    },
+    "resonance": {
+      "frequency_ghz": 2.575,
+      "dip_db": -33.9176
+    },
+    "passivity": {
+      "pass": true,
+      "max_column_power": 1.004657,
+      "by_port": [
+        {
+          "port": 1,
+          "frequency_ghz": 8.02,
+          "max_column_power": 1.004657
+        },
+        {
+          "port": 2,
+          "frequency_ghz": 8.02,
+          "max_column_power": 1.002862
+        }
+      ]
+    },
+    "s21": {
+      "min_db": -3.7633,
+      "min_frequency_ghz": 10.0,
+      "max_db": -0.0026,
+      "max_frequency_ghz": 2.575
+    },
+    "s12": {
+      "min_db": -3.761,
+      "min_frequency_ghz": 10.0,
+      "max_db": -0.0024,
+      "max_frequency_ghz": 2.575
+    },
+    "s22": {
+      "min_db": -35.1312,
+      "min_frequency_ghz": 2.575,
+      "max_db": -2.4104,
+      "max_frequency_ghz": 10.0
+    },
+    "reciprocity": {
+      "pass": true,
+      "max_abs_delta": 0.001478,
+      "worst_frequency_ghz": 8.416,
+      "rms_abs_delta": 0.000525
+    },
+    "s11_at_2.4ghz_db": -20.8282,
+    "s21_at_2.4ghz_db": -0.0458
+  },
+  "copperwave_summary": {
+    "wall_s": {
+      "min": 0.895653,
+      "median": 0.915532,
+      "mean": 0.9117953333333334,
+      "max": 0.924201,
+      "stdev": 0.0146362250711491
+    },
+    "mcells_per_sec": {
+      "min": 4704.22,
+      "median": 4748.77,
+      "mean": 4769.05,
+      "max": 4854.16,
+      "stdev": 76.99973831124339
+    },
+    "effective_gbs": {
+      "min": 226.98,
+      "median": 229.13,
+      "mean": 230.10666666666665,
+      "max": 234.21,
+      "stdev": 3.7126315913827757
+    },
+    "percent_peak": {
+      "min": 49.78,
+      "median": 50.25,
+      "mean": 50.46333333333333,
+      "max": 51.36,
+      "stdev": 0.8113158036999724
+    }
+  },
+  "openems": null,
+  "deltas": {
+    "s11_delta": {
+      "rms_db": 9.5602,
+      "peak_db": 38.1468,
+      "mean_signed_db": 2.2675,
+      "samples": 101
+    },
+    "s21_delta": {
+      "rms_db": 0.8695,
+      "peak_db": 2.054,
+      "mean_signed_db": -0.2499,
+      "samples": 101
+    },
+    "resonance_shift_ghz": -4.455,
+    "copperwave_resonance": {
+      "frequency_ghz": 2.575,
+      "dip_db": -33.9176
+    },
+    "openems_resonance": {
+      "frequency_ghz": 7.03,
+      "dip_db": -42.5522
+    },
+    "copperwave_passivity": {
+      "pass": true,
+      "max_column_power": 1.004657,
+      "max_column_power_by_port": [
+        1.004657,
+        1.002862
+      ]
+    },
+    "openems_passivity": {
+      "pass": true,
+      "max_column_power": 0.999905,
+      "max_column_power_by_port": [
+        0.999905,
+        0.999904
+      ]
+    },
+    "copperwave_reciprocity_max_abs_delta": 0.001478,
+    "openems_reciprocity_max_abs_delta": 2e-06
+  },
+  "speedup": {
+    "copperwave_wall_s": 0.915532,
+    "openems_wall_s": 93.073917,
+    "speedup_openems_over_copperwave": 101.661,
+    "note": "CopperWave timed GPU queue-to-idle solve; openEMS script wall clock includes RunOpenEMS + calcPort for all excitations. Not a like-for-like CPU/GPU power measurement."
+  },
+  "openems_status": "completed",
+  "openems_metrics": {
+    "resonance": {
+      "frequency_ghz": 7.03,
+      "dip_db": -42.5522
+    },
+    "passivity": {
+      "pass": true,
+      "max_column_power": 0.999905,
+      "max_column_power_by_port": [
+        0.999905,
+        0.999904
+      ]
+    },
+    "points": 101
+  }
+}

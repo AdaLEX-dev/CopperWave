@@ -1,0 +1,121 @@
+{
+  "schema": "copperwave.stage5.render.v1",
+  "generated_utc": "2026-12-20T22:45:48+00:00",
+  "host": {
+    "system": "Windows",
+    "release": "11",
+    "machine": "AMD64",
+    "gpu": "Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]"
+  },
+  "sources": {
+    "render_2d_log": "artifacts/stage5_final_2d.log",
+    "render_3d_log": "artifacts/stage5_3d_test.log"
+  },
+  "render_2d": {
+    "view": "2D x-y slice",
+    "field": "EZ",
+    "grid": [128, 128, 64],
+    "boundary": "cpml",
+    "cpml_cells": 10,
+    "steps": 540,
+    "warmup_steps": 16,
+    "frame_stride": 3,
+    "frames": 180,
+    "fps": 30,
+    "clip_seconds": 6.0,
+    "width": 640,
+    "height": 640,
+    "slice_z": 16,
+    "scale": "symlog",
+    "scale_floor_db": -40.0,
+    "global_reference": 0.0013258,
+    "warmup_ms": 3.98,
+    "capture_ms": 296.766,
+    "staging_mib": 848.36,
+    "raster_ms": 4039.071,
+    "assets": {
+      "gif": {
+        "path": "site/assets/wave-loop.gif",
+        "bytes": 2060326,
+        "budget_bytes": 2621440,
+        "frames": 180,
+        "width": 640,
+        "height": 640,
+        "palette_colors": 16,
+        "frame_delay_cs": 3,
+        "duration_s": 5.4,
+        "loop": "infinite"
+      },
+      "webm": {
+        "path": "site/assets/wave-loop.webm",
+        "bytes": 132858,
+        "budget_bytes": 1572864,
+        "codec": "vp9",
+        "pix_fmt": "yuv420p",
+        "width": 640,
+        "height": 640,
+        "fps": 30,
+        "frames": 180,
+        "duration_s": 6.0,
+        "crf": 33,
+        "attempts": 1,
+        "audio": false
+      },
+      "mp4": {
+        "path": "site/assets/wave-loop.mp4",
+        "bytes": 174582,
+        "budget_bytes": 2621440,
+        "codec": "h264",
+        "pix_fmt": "yuv420p",
+        "width": 640,
+        "height": 640,
+        "fps": 30,
+        "frames": 180,
+        "duration_s": 6.0,
+        "crf": 23,
+        "attempts": 1,
+        "faststart": true,
+        "audio": false
+      },
+      "poster": {
+        "path": "site/assets/wave-poster.png",
+        "bytes": 301772,
+        "width": 640,
+        "height": 640,
+        "format": "png",
+        "frame": "peak-energy"
+      }
+    }
+  },
+  "render_3d": {
+    "view": "3D orthographic multi-slice",
+    "field": "EZ",
+    "grid": [128, 128, 64],
+    "planes_z": [8, 16, 24],
+    "steps": 360,
+    "warmup_steps": 16,
+    "frame_stride": 3,
+    "frames": 120,
+    "fps": 30,
+    "clip_seconds": 4.0,
+    "width": 960,
+    "height": 540,
+    "scale": "symlog",
+    "scale_floor_db": -40.0,
+    "global_reference": 0.0073976,
+    "warmup_ms": 25.431,
+    "capture_ms": 273.442,
+    "staging_mib": 565.58,
+    "raster_ms": 2973.592,
+    "poster": {
+      "path": "paper/figures/render-3d.png",
+      "bytes": 105398,
+      "width": 960,
+      "height": 540
+    }
+  },
+  "ffmpeg": {
+    "binary": "F:/HannahLLMProject/tools/ffmpeg/ffmpeg.exe",
+    "version": "9.1-essentials_build-www.gyan.dev"
+  }
+}

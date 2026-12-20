@@ -1,0 +1,17 @@
+{
+  "schema": "copperwave.stage2.reflection.v1",
+  "generated_utc": "2026-12-20T23:05:00+00:00",
+  "source": "cargo test -p copperwave-core --test gpu_cpml cpml_3d_reflection_below_minus_60_db -- --nocapture",
+  "method": "40^3 CPML-terminated box vs 80^3 rigid-wall reference; Ez probe 7 cells from source along +x; 8 GHz Gaussian pulse (tau=20 steps); 140 timesteps",
+  "small_grid": [40, 40, 40],
+  "reference_grid": [80, 80, 80],
+  "cpml_cells": 10,
+  "frequency_ghz": 8.0,
+  "tau_steps": 20.0,
+  "steps": 140,
+  "late_window_start_step": 90,
+  "peak_reflection_db": -73.16,
+  "late_rms_reflection_db": -83.52,
+  "peak_reference_ez": 0.0039415,
+  "max_abs_delta_ez": 8.6592e-7
+}

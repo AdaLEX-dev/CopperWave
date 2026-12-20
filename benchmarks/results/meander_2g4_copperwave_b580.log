@@ -1,0 +1,129 @@
+===== run 1/3 =====
+$ F:\CopperWave-master\target\release\copperwave.exe --board F:\CopperWave-master\benchmarks\boards\meander_2g4\meander_2g4.kicad_pcb --port-map F:\CopperWave-master\benchmarks\boards\meander_2g4\board.json --ports 1 --excite-port all --boundary cpml --cpml-cells 10 --cell-mm 0.25 --board-margin-cells 4 --courant 0.95 --steps 60000 --warmup 16 --frequency-ghz 2.0 --tau-steps 250.0 --amplitude 1.0 --freq-start-ghz 1.0 --freq-stop-ghz 4.0 --freq-points 151 --touchstone-format ri --touchstone F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580.s1p --out F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580_ez.ppm --voxel-out F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580_voxel.ppm
+CopperWave v0.1.0 - Stage 4 multi-port S-parameter simulation
+Adapter            : Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]
+Boundary           : CPML 10 cells/face (m=3, R0=1.0e-8, kappa_max=5.0, alpha_max=0.050 S/m) | 24 face-only psi slabs, 6.71 MiB psi + 3.0 KiB LUT
+Board              : F:\CopperWave-master\benchmarks\boards\meander_2g4\meander_2g4.kicad_pcb
+Board outline      : KiCad mm x=[200.000, 224.000], y=[200.000, 220.000], 1 loop(s), stackup=parsed
+Voxelization       : cell=0.250 mm, air=4 cells, CPML-margin=10 cells, board offset=(14, 14, 14), span=(96, 80, 9), grid=124x108x37, padded=144x110x39, copper fill=0.92%
+Stackup layers     : F.Cu[22..23] copper 0.035mm/1z | dielectric 1[21..22] FR-4 0.250mm/1z eps_r=4.40 | In1.Cu[20..21] copper 0.035mm/1z | dielectric 2[15..20] FR-4 1.200mm/5z eps_r=4.40 | B.Cu[14..15] copper 0.035mm/1z
+Voxel counts       : vacuum=440901 FR-4=50055 PEC=4548 total=495504
+Warnings           : 2
+  ! 3 copper layer(s) are thinner than cell size 0.250 mm; each snapped to 1 z cell (conservative overfill)
+  ! 5 via/through-hole drill hole(s) are not resolved at cell size 0.250 mm (hole radius <= conservative margin); conservatively filled as solid PEC barrels
+Material slice     : z=22 (F.Cu), 124x108, 40191 B -> F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580_voxel.ppm [vacuum=12549 FR-4=0 PEC=843]
+Port map           : 1 port(s), 0 gap cell(s) cleared to non-copper port material
+  P1               : cell=(62, 18, 21), orient=+z, Z0=50.0 ohm, layer=dielectric 1, kicad=(212.125, 218.875) mm
+Grid               : 124 x 108 x 37 = 495504 active cells
+Padded layout      : 144 x 110 x 39 = 617760 cells/field (+24.7% padding), row stride 576 B, interior offset 32 B
+Device memory      : 36.08 MiB total = 6 x 2.36 MiB FP32 fields + 121.0 KiB packed 2-bit materials + 15004.0 KiB params (60016 slots x 256 B) + 6.71 MiB face-only CPML psi + 3.0 KiB CPML LUT + 468.9 KiB port V/I + 0.5 KiB port table
+Discretization     : dx = 0.250 mm, dt = 0.4574 ps, CFL S = 0.950, ce_base = 206.630, ch = 0.001456
+Excitation         : Gaussian-modulated Thevenin pulse, f0 = 2.000 GHz, tau = 250.0 steps, t0 = 750.0 steps, Vs amplitude = 1.000 V
+Excitation FFT     : 131072-point FFT, peak = 2.377 GHz, -3 dB band = [1.168, 3.837] GHz, DC/peak = -92.6 dB
+Warm-up            : 16 steps in 2.223 ms per excitation run (excluded from timing, zero source)
+Excitations        : 1 run(s) over 1 port(s), 60000 timed steps each
+  P1 excited : 5744.075 ms, 5175.81 MCells/s, peak |V| = 2.1874e-1 V, peak |I| = 9.1643e-3 A
+
+Benchmark          : 1 excitation(s) x 60000 timesteps = 60000 steps, 29730240000 cell-updates
+Wall-clock time    : 5.744075 s (5744.075 ms total timed GPU time across 1 excitation run(s))
+Throughput         : 5175.81 MCells/s
+Effective traffic  : 48.25 B/cell/step (6 FP32 fields read+written, 2-bit material) = 1434.484 GB
+Effective bandwidth: 249.73 GB/s (54.77% of 456 GB/s Arc B580 peak)
+
+S-parameters       : 1-port, 151 points, 1.000-4.000 GHz, Z0 = 50.0 ohm, valid columns 151/151, low-energy columns 0
+S11 |dB|            : min = -20.44 at 2.400 GHz, max = -0.01 at 1.000 GHz (151 valid points)
+Return-loss dip    : S11 = -20.44 dB at 2.400 GHz
+Passivity          : PASS (max column power = 0.9975 at 1.000 GHz on port 1; tolerance 0.020)
+Reciprocity        : n/a (1-port)
+Touchstone         : F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580.s1p (RI Touchstone v1.1 s1p 1-port, 7430 bytes)
+
+Mid-plane Ez slice : k = 18, 124 x 108, min = -7.36808e-2, max = 6.91917e-2, max|Ez| = 7.36808e-2, RMS = 1.24846e-2
+Wrote              : F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580_ez.ppm (P6 binary PPM, 40191 bytes)
+
+
+===== run 2/3 =====
+$ F:\CopperWave-master\target\release\copperwave.exe --board F:\CopperWave-master\benchmarks\boards\meander_2g4\meander_2g4.kicad_pcb --port-map F:\CopperWave-master\benchmarks\boards\meander_2g4\board.json --ports 1 --excite-port all --boundary cpml --cpml-cells 10 --cell-mm 0.25 --board-margin-cells 4 --courant 0.95 --steps 60000 --warmup 16 --frequency-ghz 2.0 --tau-steps 250.0 --amplitude 1.0 --freq-start-ghz 1.0 --freq-stop-ghz 4.0 --freq-points 151 --touchstone-format ri --touchstone F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580.s1p --out F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580_ez.ppm --voxel-out F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580_voxel.ppm
+CopperWave v0.1.0 - Stage 4 multi-port S-parameter simulation
+Adapter            : Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]
+Boundary           : CPML 10 cells/face (m=3, R0=1.0e-8, kappa_max=5.0, alpha_max=0.050 S/m) | 24 face-only psi slabs, 6.71 MiB psi + 3.0 KiB LUT
+Board              : F:\CopperWave-master\benchmarks\boards\meander_2g4\meander_2g4.kicad_pcb
+Board outline      : KiCad mm x=[200.000, 224.000], y=[200.000, 220.000], 1 loop(s), stackup=parsed
+Voxelization       : cell=0.250 mm, air=4 cells, CPML-margin=10 cells, board offset=(14, 14, 14), span=(96, 80, 9), grid=124x108x37, padded=144x110x39, copper fill=0.92%
+Stackup layers     : F.Cu[22..23] copper 0.035mm/1z | dielectric 1[21..22] FR-4 0.250mm/1z eps_r=4.40 | In1.Cu[20..21] copper 0.035mm/1z | dielectric 2[15..20] FR-4 1.200mm/5z eps_r=4.40 | B.Cu[14..15] copper 0.035mm/1z
+Voxel counts       : vacuum=440901 FR-4=50055 PEC=4548 total=495504
+Warnings           : 2
+  ! 3 copper layer(s) are thinner than cell size 0.250 mm; each snapped to 1 z cell (conservative overfill)
+  ! 5 via/through-hole drill hole(s) are not resolved at cell size 0.250 mm (hole radius <= conservative margin); conservatively filled as solid PEC barrels
+Material slice     : z=22 (F.Cu), 124x108, 40191 B -> F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580_voxel.ppm [vacuum=12549 FR-4=0 PEC=843]
+Port map           : 1 port(s), 0 gap cell(s) cleared to non-copper port material
+  P1               : cell=(62, 18, 21), orient=+z, Z0=50.0 ohm, layer=dielectric 1, kicad=(212.125, 218.875) mm
+Grid               : 124 x 108 x 37 = 495504 active cells
+Padded layout      : 144 x 110 x 39 = 617760 cells/field (+24.7% padding), row stride 576 B, interior offset 32 B
+Device memory      : 36.08 MiB total = 6 x 2.36 MiB FP32 fields + 121.0 KiB packed 2-bit materials + 15004.0 KiB params (60016 slots x 256 B) + 6.71 MiB face-only CPML psi + 3.0 KiB CPML LUT + 468.9 KiB port V/I + 0.5 KiB port table
+Discretization     : dx = 0.250 mm, dt = 0.4574 ps, CFL S = 0.950, ce_base = 206.630, ch = 0.001456
+Excitation         : Gaussian-modulated Thevenin pulse, f0 = 2.000 GHz, tau = 250.0 steps, t0 = 750.0 steps, Vs amplitude = 1.000 V
+Excitation FFT     : 131072-point FFT, peak = 2.377 GHz, -3 dB band = [1.168, 3.837] GHz, DC/peak = -92.6 dB
+Warm-up            : 16 steps in 2.342 ms per excitation run (excluded from timing, zero source)
+Excitations        : 1 run(s) over 1 port(s), 60000 timed steps each
+  P1 excited : 5723.993 ms, 5193.97 MCells/s, peak |V| = 2.1874e-1 V, peak |I| = 9.1643e-3 A
+
+Benchmark          : 1 excitation(s) x 60000 timesteps = 60000 steps, 29730240000 cell-updates
+Wall-clock time    : 5.723993 s (5723.993 ms total timed GPU time across 1 excitation run(s))
+Throughput         : 5193.97 MCells/s
+Effective traffic  : 48.25 B/cell/step (6 FP32 fields read+written, 2-bit material) = 1434.484 GB
+Effective bandwidth: 250.61 GB/s (54.96% of 456 GB/s Arc B580 peak)
+
+S-parameters       : 1-port, 151 points, 1.000-4.000 GHz, Z0 = 50.0 ohm, valid columns 151/151, low-energy columns 0
+S11 |dB|            : min = -20.44 at 2.400 GHz, max = -0.01 at 1.000 GHz (151 valid points)
+Return-loss dip    : S11 = -20.44 dB at 2.400 GHz
+Passivity          : PASS (max column power = 0.9975 at 1.000 GHz on port 1; tolerance 0.020)
+Reciprocity        : n/a (1-port)
+Touchstone         : F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580.s1p (RI Touchstone v1.1 s1p 1-port, 7430 bytes)
+
+Mid-plane Ez slice : k = 18, 124 x 108, min = -7.36808e-2, max = 6.91917e-2, max|Ez| = 7.36808e-2, RMS = 1.24846e-2
+Wrote              : F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580_ez.ppm (P6 binary PPM, 40191 bytes)
+
+
+===== run 3/3 =====
+$ F:\CopperWave-master\target\release\copperwave.exe --board F:\CopperWave-master\benchmarks\boards\meander_2g4\meander_2g4.kicad_pcb --port-map F:\CopperWave-master\benchmarks\boards\meander_2g4\board.json --ports 1 --excite-port all --boundary cpml --cpml-cells 10 --cell-mm 0.25 --board-margin-cells 4 --courant 0.95 --steps 60000 --warmup 16 --frequency-ghz 2.0 --tau-steps 250.0 --amplitude 1.0 --freq-start-ghz 1.0 --freq-stop-ghz 4.0 --freq-points 151 --touchstone-format ri --touchstone F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580.s1p --out F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580_ez.ppm --voxel-out F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580_voxel.ppm
+CopperWave v0.1.0 - Stage 4 multi-port S-parameter simulation
+Adapter            : Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]
+Boundary           : CPML 10 cells/face (m=3, R0=1.0e-8, kappa_max=5.0, alpha_max=0.050 S/m) | 24 face-only psi slabs, 6.71 MiB psi + 3.0 KiB LUT
+Board              : F:\CopperWave-master\benchmarks\boards\meander_2g4\meander_2g4.kicad_pcb
+Board outline      : KiCad mm x=[200.000, 224.000], y=[200.000, 220.000], 1 loop(s), stackup=parsed
+Voxelization       : cell=0.250 mm, air=4 cells, CPML-margin=10 cells, board offset=(14, 14, 14), span=(96, 80, 9), grid=124x108x37, padded=144x110x39, copper fill=0.92%
+Stackup layers     : F.Cu[22..23] copper 0.035mm/1z | dielectric 1[21..22] FR-4 0.250mm/1z eps_r=4.40 | In1.Cu[20..21] copper 0.035mm/1z | dielectric 2[15..20] FR-4 1.200mm/5z eps_r=4.40 | B.Cu[14..15] copper 0.035mm/1z
+Voxel counts       : vacuum=440901 FR-4=50055 PEC=4548 total=495504
+Warnings           : 2
+  ! 3 copper layer(s) are thinner than cell size 0.250 mm; each snapped to 1 z cell (conservative overfill)
+  ! 5 via/through-hole drill hole(s) are not resolved at cell size 0.250 mm (hole radius <= conservative margin); conservatively filled as solid PEC barrels
+Material slice     : z=22 (F.Cu), 124x108, 40191 B -> F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580_voxel.ppm [vacuum=12549 FR-4=0 PEC=843]
+Port map           : 1 port(s), 0 gap cell(s) cleared to non-copper port material
+  P1               : cell=(62, 18, 21), orient=+z, Z0=50.0 ohm, layer=dielectric 1, kicad=(212.125, 218.875) mm
+Grid               : 124 x 108 x 37 = 495504 active cells
+Padded layout      : 144 x 110 x 39 = 617760 cells/field (+24.7% padding), row stride 576 B, interior offset 32 B
+Device memory      : 36.08 MiB total = 6 x 2.36 MiB FP32 fields + 121.0 KiB packed 2-bit materials + 15004.0 KiB params (60016 slots x 256 B) + 6.71 MiB face-only CPML psi + 3.0 KiB CPML LUT + 468.9 KiB port V/I + 0.5 KiB port table
+Discretization     : dx = 0.250 mm, dt = 0.4574 ps, CFL S = 0.950, ce_base = 206.630, ch = 0.001456
+Excitation         : Gaussian-modulated Thevenin pulse, f0 = 2.000 GHz, tau = 250.0 steps, t0 = 750.0 steps, Vs amplitude = 1.000 V
+Excitation FFT     : 131072-point FFT, peak = 2.377 GHz, -3 dB band = [1.168, 3.837] GHz, DC/peak = -92.6 dB
+Warm-up            : 16 steps in 2.302 ms per excitation run (excluded from timing, zero source)
+Excitations        : 1 run(s) over 1 port(s), 60000 timed steps each
+  P1 excited : 5737.856 ms, 5181.42 MCells/s, peak |V| = 2.1874e-1 V, peak |I| = 9.1643e-3 A
+
+Benchmark          : 1 excitation(s) x 60000 timesteps = 60000 steps, 29730240000 cell-updates
+Wall-clock time    : 5.737856 s (5737.856 ms total timed GPU time across 1 excitation run(s))
+Throughput         : 5181.42 MCells/s
+Effective traffic  : 48.25 B/cell/step (6 FP32 fields read+written, 2-bit material) = 1434.484 GB
+Effective bandwidth: 250.00 GB/s (54.83% of 456 GB/s Arc B580 peak)
+
+S-parameters       : 1-port, 151 points, 1.000-4.000 GHz, Z0 = 50.0 ohm, valid columns 151/151, low-energy columns 0
+S11 |dB|            : min = -20.44 at 2.400 GHz, max = -0.01 at 1.000 GHz (151 valid points)
+Return-loss dip    : S11 = -20.44 dB at 2.400 GHz
+Passivity          : PASS (max column power = 0.9975 at 1.000 GHz on port 1; tolerance 0.020)
+Reciprocity        : n/a (1-port)
+Touchstone         : F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580.s1p (RI Touchstone v1.1 s1p 1-port, 7430 bytes)
+
+Mid-plane Ez slice : k = 18, 124 x 108, min = -7.36808e-2, max = 6.91917e-2, max|Ez| = 7.36808e-2, RMS = 1.24846e-2
+Wrote              : F:\CopperWave-master\benchmarks\results\meander_2g4_copperwave_b580_ez.ppm (P6 binary PPM, 40191 bytes)
+
+

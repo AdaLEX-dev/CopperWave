@@ -1,0 +1,23 @@
+[package]
+name = "copperwave-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Command-line interface for the CopperWave GPU FDTD electromagnetic simulator"
+
+[[bin]]
+name = "copperwave"
+path = "src/main.rs"
+
+[dependencies]
+copperwave-core = { path = "../copperwave-core" }
+copperwave-kicad = { path = "../copperwave-kicad" }
+anyhow = { workspace = true }
+clap = { workspace = true }
+serde_json = "1.0"
+gif = "0.13"
+png = "0.17"
