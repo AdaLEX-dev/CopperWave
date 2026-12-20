@@ -1,0 +1,73 @@
+{
+  "schema": "copperwave.board.v1",
+  "name": "public_mifa_2g4",
+  "title": "2.4 GHz MIFA antenna (public third-party KiCad board)",
+  "class": "public-board",
+  "board": "AntTest.kicad_pcb",
+  "description": "Two-layer 1.6 mm FR-4 public KiCad board by Blaze-Pascal/EKA-PiF-MIFA (MIT) with a 2.4 GHz meandered inverted-F antenna, grounded coplanar feed and an unpopulated Pi matching network. CopperWave test ports P1/P2 straddle the unpopulated Pi network as an as-routed continuity check; this is a live tool test, not a calibrated VNA comparison.",
+  "source": {
+    "repository": "https://github.com/Blaze-Pascal/EKA-PiF-MIFA",
+    "path": "KiCad/AntTest.kicad_pcb",
+    "commit": "044796988d56a6edeaae07ec8f89c4150ba93d83",
+    "license": "MIT",
+    "author": "Blazej Chodorowski"
+  },
+  "simulation": {
+    "cell_mm": 0.125,
+    "air_margin_cells": 4,
+    "cpml_cells": 10,
+    "boundary": "cpml",
+    "courant": 0.95,
+    "warmup_steps": 16,
+    "steps": 800,
+    "frequency_ghz": 2.4,
+    "tau_steps": 80.0,
+    "amplitude": 1.0
+  },
+  "ports": [
+    {
+      "name": "P1",
+      "kicad_xy_mm": [107.2, 82.0],
+      "layer": "dielectric 1",
+      "orientation": "+z",
+      "z0_ohm": 50.0,
+      "gap_cells": 1,
+      "role": "J102-IN feed trace before the unpopulated Pi matching network"
+    },
+    {
+      "name": "P2",
+      "kicad_xy_mm": [107.2, 76.0],
+      "layer": "dielectric 1",
+      "orientation": "+z",
+      "z0_ohm": 50.0,
+      "gap_cells": 1,
+      "role": "AE102-A antenna-side feed trace after the unpopulated Pi network"
+    }
+  ],
+  "frequency_sweep": {
+    "start_ghz": 1.5,
+    "stop_ghz": 3.5,
+    "points": 21
+  },
+  "gui": {
+    "badge": "PUBLIC · MIT",
+    "subtitle": "Blaze-Pascal/EKA-PiF-MIFA · third-party board",
+    "preview_cell_mm": 0.125,
+    "field": {
+      "cell_mm": 1.0,
+      "board_margin_cells": 30,
+      "cpml_cells": 10,
+      "steps": 200,
+      "warmup": 16,
+      "frequency_ghz": 4.0,
+      "tau_steps": 20.0,
+      "width": 480,
+      "height": 480,
+      "slice_z": 30,
+      "source": "dipole",
+      "source_cell": [65, 65, 46],
+      "fps": 10,
+      "clip_seconds": 1.6
+    }
+  }
+}

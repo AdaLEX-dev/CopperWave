@@ -118,8 +118,9 @@ Scripts (all Python 3 standard library):
 - `export_results.py` - combined `stage4_summary.{json,csv,md}`.
 - `plot_sparams.py` - optional matplotlib overlay plots (ASCII + mathtext labels, no broken
   Unicode glyphs) to `paper/figures/{microstrip-sparams,meander-s11}.png`.
-- `test_benchmark_scripts.py` - 10 unit tests (Touchstone I/O, analytic deltas, pending
-  status, openEMS generator).
+- `test_benchmark_scripts.py` - 13 unit tests (Touchstone I/O, analytic deltas, pending
+  status, openEMS generator, Stage 8 public-board render-log parser, record/asset
+  consistency and zero-JS/byte-budget site invariants).
 
 Run the CopperWave side on the B580:
 
@@ -211,3 +212,49 @@ Comparison protocol implemented by the scripts:
    shift, passivity and reciprocity.
 5. Every result records host OS/Python, CLI command, GPU adapter/driver string, board
    metadata, openEMS detection status and output paths.
+
+## Stage 8 - Studio GUI, public-board live test and demo video
+
+Scripts (Python 3 standard library; `record_gui_demo.py` also needs Playwright + ffmpeg):
+
+- `run_public_board.py` - runs the two canonical live jobs on the unmodified public MIT
+  board `examples/public_board/mifa/AntTest.kicad_pcb` (Blaze-Pascal/EKA-PiF-MIFA,
+  commit `04479698`): the 2-port 1.5-3.5 GHz continuity sweep and the 2D field preview.
+  Writes `benchmarks/results/public_board_mifa.{json,s2p}`, `_2port.log`, `_render.log`
+  and `site/assets/public-mifa-{field.gif,poster.png}`. The JSON is the source for the
+  Stage 8 LaTeX macros.
+- `record_gui_demo.py` - starts from a running `copperwave-gui --port 7373 --no-open`
+  server, drives real clicks in headless Edge/Chromium with Playwright video capture
+  (pointer highlight + caption overlay are visual aids only), transcodes with ffmpeg
+  and writes `site/assets/gui-demo.{webm,mp4}`, `gui-demo-poster.png`,
+  `gui-{library,sparam,field}.png` plus `benchmarks/results/gui_demo.json`.
+- `test_benchmark_scripts.py` - includes Stage 8 log-parser, record/asset and
+  zero-JavaScript site invariants (13 tests total).
+
+Measured public-board result on the Intel Arc B580 (Vulkan 101.9261; canonical record
+`benchmarks/results/public_board_mifa.json`):
+
+| Metric | Two-port sweep | Field preview |
+|---|---:|---:|
+| Grid / active cells | 426 x 423 x 43 / 7,748,514 | 130 x 130 x 84 / 1,419,600 |
+| Cell / steps / excitations | 0.125 mm / 800 / 2 | 1.0 mm / 200 / 1 dipole |
+| Wall time / throughput | 3.2505 s / 3,814.1 MCells/s / 184.0 GB/s (40.36 %) | 93.55 ms GPU capture + 198.46 ms CPU raster |
+| Device memory | 264.30 MiB | 105.32 MiB staged readback |
+| Outputs | `.s2p` 3,775 B (21 pts, RI, R 50) | 16 frames, GIF 200,999 B, PNG 217,338 B |
+| Checks | passivity PASS 0.9998; reciprocity PASS 0.00000 | - |
+| Key S-parameters | \|S11\| 0.00 dB; \|S21\| -70.38 dB @ 1.50 GHz to -76.22 dB @ 3.50 GHz | - |
+
+Honest interpretation: the routed MIFA board leaves the Pi matching network
+unpopulated, so ports P1/P2 form an open circuit and the near-total reflection /
+very high isolation are the expected continuity-check result, not an antenna
+impedance or VNA/HFSS accuracy claim. Upstream attribution and license (MIT) are in
+`examples/public_board/mifa/README.md` and `LICENSE`; only the test map `board.json`
+is CopperWave-authored. GUI demo metadata is in `benchmarks/results/gui_demo.json`
+(28.0 s, 1366 x 900, WebM 1,062,731 B, MP4 1,038,668 B, poster 302,690 B).
+
+```powershell
+python benchmarks/scripts/run_public_board.py
+.\target\release\copperwave-gui.exe --port 7373 --no-open   # separate terminal
+python benchmarks/scripts/record_gui_demo.py
+cargo test --workspace
+```

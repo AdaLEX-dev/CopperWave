@@ -239,4 +239,26 @@ fn sparam_cli_validation_errors_are_clear_before_gpu_initialization() {
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("--port-map requires --board"), "{stderr}");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_copperwave"))
+        .args(["--source", "lumped", "--source-cell", "4,4,4"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("--source-cell is only valid with --source dipole"),
+        "{stderr}"
+    );
+
+    let output = Command::new(env!("CARGO_BIN_EXE_copperwave"))
+        .args(["--source-cell", "128,4,4"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("--source-cell 128,4,4 is outside the interior grid 128x128x64"),
+        "{stderr}"
+    );
 }

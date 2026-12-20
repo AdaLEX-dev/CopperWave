@@ -1,0 +1,24 @@
+CopperWave v0.1.0 - Stage 5 wave render
+Adapter            : Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]
+Boundary           : CPML face-only absorber
+Board              : F:\CopperWave-master\examples\public_board\mifa\AntTest.kicad_pcb
+Board outline      : KiCad mm x=[77.150, 126.850], y=[64.500, 113.800], 1 loop(s), stackup=default
+Voxelization       : cell=1.000 mm, air=30 cells, CPML-margin=10 cells, board offset=(40, 40, 40), span=(50, 50, 4), grid=130x130x84, padded=152x132x86, copper fill=0.31%
+Stackup layers     : F.Cu[43..44] copper 0.035mm/1z | dielectric 1[41..43] FR-4 1.600mm/2z eps_r=4.40 | B.Cu[40..41] copper 0.035mm/1z
+Voxel counts       : vacuum=1411487 FR-4=3770 PEC=4343 total=1419600
+Warnings           : 5
+  ! no usable (setup (stackup ...)) found; using default 1.600 mm total FR-4 (1.600 mm per gap) and 0.035 mm copper layers
+  ! 2 copper layer(s) are thinner than cell size 1.000 mm; each snapped to 1 z cell (conservative overfill)
+  ! 20 track/arc item(s) are narrower than cell size 1.000 mm (minimum width 0.200 mm); conservatively overfilled with half-diagonal dilation
+  ! 236 via(s) are smaller than cell size 1.000 mm; conservatively overfilled
+  ! 238 via/through-hole drill hole(s) are not resolved at cell size 1.000 mm (hole radius <= conservative margin); conservatively filled as solid PEC barrels
+Material slice     : z=30 (?), 130x130, 50715 B -> F:\CopperWave-master\voxel_slice.ppm [vacuum=16900 FR-4=0 PEC=0]
+Grid               : 130 x 130 x 84 = 1419600 active cells, dx = 1.000 mm, dt = 1.8295 ps, CFL S = 0.950
+View               : 2D x-y slice, 480x480, field EZ, slice z = 30
+Colormap           : copper/cyan diverging, scale SYMLOG -40..0 DB (global reference 2.3166e-4, with top-copper copper overlay)
+Animation          : 16 frames at 10 fps (1.600 s), frame stride 13 steps, 200 captured steps, warm-up 16 steps (3.863 ms)
+Capture            : 93.549 ms chunked ping-pong GPU readback (105.32 MiB copied to staging), CPU raster 198.459 ms
+Frames             : 16 PPM files in F:\CopperWave-master\artifacts\public_board\mifa\canonical\frames (480x480)
+GIF                : F:\CopperWave-master\site\assets\public-mifa-field.gif (200999 bytes, 16 frames, fixed 16-color copper/cyan palette, loop infinite)
+Poster             : F:\CopperWave-master\site\assets\public-mifa-poster.png (217338 bytes, PNG 480x480, peak-energy frame)
+FFmpeg             : F:/HannahLLMProject/tools/ffmpeg/ffmpeg.exe

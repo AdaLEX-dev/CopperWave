@@ -6,18 +6,22 @@ CopperWave is a pure-Rust + WGSL full-wave solver built on `wgpu` 31 (Vulkan bac
 It targets the Intel Arc B580 (12 GB, 456 GB/s) and any Vulkan 1.2+ GPU — no CUDA, no
 proprietary runtimes, no per-seat licence.
 
-> **Status: Stage 7 complete — live on GitHub Pages.** Stage 1 delivered the GPU Yee-grid
-> core and benchmark CLI; Stage 2 added face-only Roden-Gedney CFS-CPML and lumped ports;
-> Stage 3 added the zero-dependency `copperwave-kicad` parser/voxelizer; Stage 4 added
-> signed x/y/z ports, S-parameter extraction, Touchstone v1.1 export, two benchmark boards
-> and a real openEMS 0.37.0 comparison; Stage 5 added chunked 2D/3D rendering and GIF/WebM/MP4
-> assets; Stage 6 completed the 10-page IEEEtran whitepaper (`paper/copperwave.pdf`,
-> 588,010 B); Stage 7 finalized the static site (19,705 B HTML+CSS, zero JS, favicon/social
-> meta, responsive 1280/768/390 px layouts), corrected paper errata and deployed it live:
-> **<https://adalex-dev.github.io/CopperWave/>** (repo:
-> <https://github.com/AdaLEX-dev/CopperWave>). Physical VNA validation remains future lab
-> work; see [`site/DEPLOYMENT.md`](site/DEPLOYMENT.md) and
-> [`docs/STAGE_PROMPTS.md`](docs/STAGE_PROMPTS.md).
+> **Status: Stage 8 complete — CopperWave Studio GUI, public-board live test and expanded site live on GitHub Pages.**
+> Stage 1 delivered the GPU Yee-grid core and benchmark CLI; Stage 2 added face-only
+> Roden-Gedney CFS-CPML and lumped ports; Stage 3 added the zero-dependency
+> `copperwave-kicad` parser/voxelizer; Stage 4 added signed x/y/z ports, S-parameter
+> extraction, Touchstone v1.1 export, two benchmark boards and a real openEMS 0.37.0
+> comparison; Stage 5 added chunked 2D/3D rendering and GIF/WebM/MP4 assets; Stage 6
+> completed the IEEEtran whitepaper; Stage 7 published the zero-JS site and fixed paper
+> errata; **Stage 8 adds CopperWave Studio** (`copperwave-gui`, a local, loopback-only
+> GUI that drives the real CLI with zero new Rust crates), a live test on the unmodified
+> public MIT board `Blaze-Pascal/EKA-PiF-MIFA`, a 28 s recorded GUI demo, a 12-page
+> whitepaper (`paper/copperwave.pdf`, 864,759 B) and three new zero-JS pages
+> (`studio.html`, `benchmarks.html`, `guide.html`; home HTML+CSS 19,884 B).
+> **Live:** <https://adalex-dev.github.io/CopperWave/> (repo:
+> <https://github.com/AdaLEX-dev/CopperWave>). Physical VNA validation remains future
+> lab work; see [`docs/GUI.md`](docs/GUI.md), [`site/DEPLOYMENT.md`](site/DEPLOYMENT.md)
+> and [`docs/STAGE_PROMPTS.md`](docs/STAGE_PROMPTS.md).
 
 ---
 
@@ -213,6 +217,70 @@ Render-related CLI flags: `--render-2d DIR`, `--render-3d DIR`, `--fps`, `--widt
 `--clip-seconds`, `--duration-steps`, `--field ex|ey|ez`, `--ffmpeg`. Render mode defaults
 to CPML when `--boundary` is omitted; non-render mode still defaults to PEC.
 
+### Stage 8 — CopperWave Studio GUI, public third-party board and demo
+
+**CopperWave Studio** (`crates/copperwave-cli/src/bin/copperwave-gui.rs` plus embedded
+`src/gui/{index.html,style.css,app.js}`) is a local, loopback-only (`127.0.0.1:7373`)
+HTTP workbench that launches the sibling `copperwave` executable for every run. It
+embeds its single-page UI with `include_str!`, adds no crates beyond the CLI's existing
+`serde_json` + `png`, streams solver stdout/stderr into a live log, parses summary lines
+and RI Touchstone data into metric cards and an inline SVG |S11|/|S21| chart, converts P6
+PPM slices to PNG, and exposes Touchstone, PNG, GIF, poster, port-map and log artifacts.
+Flags: `--port`, `--no-open`, `--workspace`, `--cli`. See [`docs/GUI.md`](docs/GUI.md).
+
+**Public board (not CopperWave-designed):** [`Blaze-Pascal/EKA-PiF-MIFA`](https://github.com/Blaze-Pascal/EKA-PiF-MIFA),
+MIT license, author Blazej Chodorowski, upstream `KiCad/AntTest.kicad_pcb` at pinned
+commit `044796988d56a6edeaae07ec8f89c4150ba93d83`, copied unmodified with its
+upstream `LICENSE`/`README.md` into [`examples/public_board/mifa/`](examples/public_board/mifa/).
+Only the test map `board.json` (ports P1/P2 and GUI defaults) is CopperWave-authored.
+The board is 49.7 × 49.3 mm, two-layer, 1.6 mm FR-4 (default stackup; no explicit stackup
+block upstream). Ports P1 `(107.2, 82.0)` mm and P2 `(107.2, 76.0)` mm straddle the
+unpopulated Pi matching network, making the as-routed sweep an **open-circuit continuity
+check** — not an antenna impedance or VNA/HFSS accuracy claim.
+
+| Metric (Intel Arc B580, Vulkan 101.9261) | Two-port sweep | Field preview |
+|---|---:|---:|
+| Grid / active cells | 426 × 423 × 43 / 7,748,514 | 130 × 130 × 84 / 1,419,600 |
+| Cell / steps / excitations | 0.125 mm / 800 / 2 | 1.0 mm / 200 / 1 soft dipole at (65,65,46) |
+| Wall time / throughput | 3.2505 s / 3,814.1 MCells/s | 93.55 ms GPU capture + 198.46 ms CPU raster |
+| Effective bandwidth / memory | 184.0 GB/s (40.36 % of 456 GB/s) / 264.30 MiB | 105.32 MiB staged readback |
+| Key outputs | 21-pt RI `.s2p` 3,775 B; \|S11\| 0.00 dB; \|S21\| −70.38 dB @ 1.50 GHz to −76.22 dB @ 3.50 GHz | 16 frames @ 10 fps, 480 × 480; GIF 200,999 B; poster 217,338 B |
+| Checks | passivity PASS 0.9998; reciprocity PASS 0.00000 | 200-step 2D Ez slice, z = 30 |
+
+Source changes: board-port resolution now places vertical ports on the top-adjacent cell
+beneath F.Cu for thick substrates (`layer.z_end.saturating_sub(1)`), and the CLI gained
+`--source-cell X,Y,Z` for soft dipoles in board-mode renders. Records and assets:
+[`benchmarks/results/public_board_mifa.json`](benchmarks/results/public_board_mifa.json),
+`public_board_mifa.s2p`, `public_board_mifa_2port.log`, `public_board_mifa_render.log`,
+`site/assets/public-mifa-field.gif` (200,999 B), `site/assets/public-mifa-poster.png`
+(217,338 B), and `benchmarks/results/gui_demo.json`. The 28 s live GUI demo (Playwright
+real clicks with pointer/caption overlay only; every displayed number produced live)
+is published as `site/assets/gui-demo.webm` (1,062,731 B, VP9), `gui-demo.mp4`
+(1,038,668 B, H.264), `gui-demo-poster.png` (302,690 B) plus full-page screenshots
+`gui-{library,sparam,field}.png`.
+
+Website: zero-JS four-page static site — `site/index.html` 11,647 B + `site/style.css`
+8,237 B = **19,884 B** (< 20,000 B, 116 B headroom) with the demo video and public-board
+results, plus `studio.html` (17,671 B), `benchmarks.html` (22,095 B), `guide.html`
+(25,434 B) and shared `pages.css` (5,876 B) = 71,076 B (90,960 B across all HTML/CSS).
+The paper now has a Stage 8 section and two-panel Studio figure: **12 pages, 864,759 B**,
+301 synchronized macros, zero undefined/overfull/TBD. Tests: **94 Rust** (18 CLI unit, 5
+GUI unit, 5 GPU-free CLI board, 2 render integration, 35 core unit, 2 Stage 1 GPU, 2 CPML,
+3 port, 22 KiCad) and **13 Python** tests pass.
+
+```powershell
+# build CLI + Studio GUI, run the local workbench (auto-opens browser; --no-open for tests)
+cargo build --release -p copperwave-cli --bins
+.\target\release\copperwave-gui.exe
+
+# live public-board jobs -> JSON + Touchstone + logs + site field GIF/poster
+python benchmarks/scripts/run_public_board.py
+
+# regenerate the 28 s GUI demo video + screenshots (GUI running with --no-open;
+# needs Python Playwright + Edge/Chromium + ffmpeg)
+python benchmarks/scripts/record_gui_demo.py
+```
+
 ---
 
 ## Quick start
@@ -220,8 +288,11 @@ to CPML when `--boundary` is omitted; non-render mode still defaults to PEC.
 Requirements: Rust 1.87+ (edition 2024), a Vulkan 1.2+ GPU with current drivers.
 
 ```powershell
-# Build
-cargo build --release -p copperwave-cli
+# Build CLI + local Studio GUI (add --bins)
+cargo build --release -p copperwave-cli --bins
+
+# Launch CopperWave Studio on 127.0.0.1:7373 (opens the browser)
+.\target\release\copperwave-gui.exe
 
 # Stage 1 default: PEC + center dipole, 500 steps, exports ez_slice.ppm
 .\target\release\copperwave.exe
@@ -295,6 +366,7 @@ The Stage 1 PEC cavity slice and Stage 2 CPML ring snapshot are kept locally und
 | `--cpml-cells`, `--cpml-order`, `--cpml-r0`, `--cpml-kappa-max`, `--cpml-alpha-max` | `10`, `3`, `1e-8`, `5.0`, `0.05` | CPML thickness and grading parameters |
 | `--source dipole\|lumped` | `dipole` | Center soft `Ez` dipole or lumped `Ez` gap port |
 | `--port-cell X,Y,Z` | grid center | Lumped-port gap cell (must be inside the physical core) |
+| `--source-cell X,Y,Z` | interior center | Soft-dipole cell for board-mode render runs (only with `--source dipole`; must be an interior grid cell) |
 | `--port-z-ohm` | `50.0` | Lumped-port series / reference impedance |
 | `--port-out FILE` | none | Optional CSV export of `step,time_ps,source_voltage_v,voltage_v,current_a` |
 | `--frequency-ghz`, `--tau-steps`, `--amplitude` | `6.0`, `60.0`, `1.0` | Gaussian-modulated source (`V/m` dipole, `V` Thevenin port) |
@@ -314,6 +386,13 @@ The Stage 1 PEC cavity slice and Stage 2 CPML ring snapshot are kept locally und
 | `--touchstone-format ri\|db\|ma` | `ri` | Touchstone data format; rows are ascending `GHz`, two-port order `S11 S21 S12 S22` |
 | `--freq-start-ghz`, `--freq-stop-ghz`, `--freq-points` | `0.1`, `10.0`, `101` | Linear S-parameter frequency grid |
 | `--board-margin-cells` / `gap_cells` | `4` / `1` | Air margin; `gap_cells` in `board.json` clears a full transverse port strip when needed |
+
+For vertical ports the `layer` field names the dielectric gap layer (`dielectric 1`);
+thick-substrate boards place the port on the top-adjacent cell beneath F.Cu
+(`layer.z_end - 1`), so a 1.6 mm FR-4 board resolves P1/P2 inside `dielectric 1` rather
+than down at B.Cu. `--source-cell` is validated against the interior grid and rejected
+for non-dipole sources. Binary targets: `copperwave` (solver CLI) and `copperwave-gui`
+(Studio workbench).
 
 Defaults (`--boundary pec --source dipole`, no `--board`) reproduce the exact Stage 1 PEC
 benchmark physics and device-memory footprint. `FdtdSolver::upload_params` fills the
@@ -373,7 +452,9 @@ CopperWave/
 │   │       └── complex_fixture.kicad_pcb
 │   └── copperwave-cli/
 │       ├── Cargo.toml             # adds gif 0.13 + png 0.17 in exporter path only
-│       ├── src/main.rs            # `copperwave` binary (Stages 1–5, board import, S-params, render)
+│       ├── src/main.rs            # `copperwave` binary (Stages 1–5, 8: board import, S-params, render, --source-cell)
+│       ├── src/bin/copperwave-gui.rs # Stage 8 Studio server (loopback HTTP, jobs, parsers, unit tests)
+│       ├── src/gui/               # embedded Studio UI: index.html, style.css, app.js
 │       ├── src/touchstone.rs      # Touchstone v1.1 RI/DB/MA writer + round-trip tests
 │       ├── src/wave_render.rs     # 2D/3D renderers, symlog colormap, GIF/PNG/ffmpeg, tests
 │       └── tests/
@@ -388,6 +469,8 @@ CopperWave/
 │   │   ├── run_stage1_bench.py    # Stage 1 5-run benchmark
 │   │   ├── run_stage2_bench.py    # Stage 2 CPML 5-run benchmark + exact memory diff
 │   │   ├── run_board_bench.py     # Stage 4 CopperWave board runs -> .s2p/.s1p + JSON/CSV/MD
+│   │   ├── run_public_board.py    # Stage 8 public MIFA board jobs -> JSON/Touchstone/logs/GIF/poster
+│   │   ├── record_gui_demo.py     # Stage 8 Playwright GUI recording -> WebM/MP4/poster/screenshots + JSON
 │   │   ├── sparam_io.py           # Touchstone parser/writer helpers
 │   │   ├── generate_openems.py    # KiCad board -> openEMS/Octave .m scripts
 │   │   ├── run_openems.py         # detect/run openEMS (+ --tools-dir, auto matlab path, merge results)
@@ -403,10 +486,13 @@ CopperWave/
 │       ├── microstrip_50ohm_b580_vs_openems.{json,csv,md}
 │       ├── meander_2g4_b580_vs_openems.{json,csv,md}
 │       ├── openems_status.json, stage4_summary.{json,csv,md}
+│       ├── public_board_mifa.json, public_board_mifa.s2p, public_board_mifa_{2port,render}.log
+│       ├── gui_demo.json          # Stage 8 demo video/screenshot metadata
 │       └── openems/{*.m, *_openems.{s1p,s2p,log}, *_openems_timing.txt}
+├── examples/public_board/mifa/    # unmodified public MIT board Blaze-Pascal/EKA-PiF-MIFA + LICENSE, upstream README, CopperWave board.json
 ├── paper/
-│   ├── copperwave.tex             # completed 10-page IEEEtran whitepaper (Stage 6)
-│   ├── copperwave.pdf             # compiled PDF (Tectonic 0.17.0)
+│   ├── copperwave.tex             # 12-page IEEEtran whitepaper (Stage 8)
+│   ├── copperwave.pdf             # compiled 12-page PDF, 864,759 B (Tectonic 0.17.0)
 │   ├── build.ps1                  # sync metrics + compile PDF + copy to site/assets
 │   ├── generated_metrics.tex      # auto-generated from benchmarks/results/*.json
 │   ├── scripts/
@@ -419,22 +505,29 @@ CopperWave/
 │       ├── voxel-slice.png        # Stage 3 complex-fixture In1.Cu material slice
 │       ├── microstrip-sparams.png # Stage 4 B580 vs openEMS microstrip overlay
 │       ├── meander-s11.png        # Stage 4 B580 vs openEMS meander overlay
-│       └── render-3d.png          # Stage 5 960x540 3D multi-slice still
+│       ├── render-3d.png          # Stage 5 960x540 3D multi-slice still
+│       └── studio-{sparam,field}.png # Stage 8 paper figure crops from live GUI screenshots
 ├── site/
-│   ├── index.html                 # zero-framework static research-lab page (zero JS)
-│   ├── style.css
+│   ├── index.html                 # Stage 8 home: Studio demo, field solve, performance, architecture, reproduce (zero JS)
+│   ├── style.css                  # shared tokens + home styles (19,884 B with index.html)
+│   ├── pages.css                  # shared secondary-page components
+│   ├── studio.html, benchmarks.html, guide.html # Stage 8 secondary pages (zero JS)
 │   ├── favicon.svg                # Stage 7 copper/cyan square icon
 │   ├── .nojekyll, _headers, robots.txt, sitemap.xml
 │   ├── DEPLOYMENT.md              # Cloudflare Pages / GitHub Pages runbook
 │   └── assets/
 │       ├── ez-slice.png           # Stage 1 PEC slice (kept as fallback)
-│       ├── wave-loop.{gif,webm,mp4}  # Stage 5 looping CPML wave clip
-│       ├── wave-poster.png        # Stage 5 640x640 poster
-│       └── copperwave.pdf         # compiled whitepaper (10 pages, 588,010 B)
+│       ├── wave-loop.{gif,webm,mp4}, wave-poster.png # Stage 5 looping CPML wave clip
+│       ├── gui-demo.{webm,mp4}, gui-demo-poster.png  # Stage 8 live GUI demo (28 s)
+│       ├── gui-{library,sparam,field}.png            # Stage 8 GUI screenshots
+│       ├── public-mifa-{field.gif,poster.png}        # Stage 8 public board field preview
+│       ├── microstrip-sparams.png, meander-s11.png, render-3d.png # benchmark/render figures
+│       └── copperwave.pdf         # compiled 12-page whitepaper (864,759 B)
 ├── .github/workflows/pages.yml    # GitHub Pages configure/upload/deploy workflow
 ├── docs/
-│   ├── STAGE_PROMPTS.md           # self-contained prompts for Stages 2–7
-│   └── WEBSITE_BLUEPRINT.md       # site structure, sections, deployment blueprint
+│   ├── GUI.md                     # CopperWave Studio architecture, endpoints, demo recording, limits
+│   ├── STAGE_PROMPTS.md           # self-contained prompts/handoff through Stage 8
+│   └── WEBSITE_BLUEPRINT.md       # Stage 8 four-page site structure, budgets and deployment blueprint
 └── artifacts/                     # local benchmark logs/previews (git-ignored)
 ```
 
@@ -442,7 +535,8 @@ CopperWave/
 dependency on `copperwave-core`). Stage 4 adds dedicated, port-instrumented benchmark boards
 under `benchmarks/boards/`; Stage 3's parser/voxelizer fixtures remain regression fixtures.
 `copperwave-cli` adds `serde_json` for `board.json` port maps and `gif`/`png` only for the
-Stage 5 exporter path; `copperwave-core` remains unchanged in dependency set.
+Stage 5 exporter path; the Stage 8 `copperwave-gui` binary reuses those existing
+dependencies and adds none. `copperwave-core` remains unchanged in dependency set.
 
 ---
 
@@ -656,18 +750,22 @@ assuming `V = R I`.
 
 ### Verification summary
 
-- `cargo test --workspace`: **89 tests pass** across CLI unit tests (18, including Stage 4/5
+- `cargo test --workspace`: **94 tests pass** across CLI unit tests (18, including Stage 4/5
   flag/helper, Touchstone RI/DB/MA round-trip, bitmap-font, symlog/linear, 2D/3D render, GIF
-  loop/header and PNG/PPM tests), GPU-free CLI board/port-map tests (5), GPU render
+  loop/header and PNG/PPM tests), Stage 8 `copperwave-gui` unit tests (5: 1-/2-port
+  Touchstone parsing, summary parsing, port shapes, Windows verbatim-prefix stripping and
+  built-in board library loading), GPU-free CLI board/port-map tests (5), GPU render
   integration tests (2), core unit tests (35, including Stage 5 colormap tests), Stage 1 GPU
   reference/PEC tests (2), Stage 2 CPML GPU-vs-CPU + reflection tests (2), Stage 2/4 port
   tests (3, including oriented x/y/z Thevenin–Ampère identity checks), and `copperwave-kicad`
   unit tests (22).
-- Python script tests: 10 `unittest` cases pass and all benchmark/paper scripts pass
+- Python script tests: 13 `unittest` cases pass and all benchmark/paper scripts pass
   `python -m py_compile`; tests cover Touchstone round-trip, analytic ΔS/resonance metrics,
-  pending-openEMS records without fabricated numbers, openEMS `.m` generation, and Octave
-  vector formatting. `plot_sparams.py` regenerates the ASCII/mathtext overlay figures,
-  `paper/scripts/sync_metrics.py --check` verifies 248 LaTeX macros against the JSON records,
+  pending-openEMS records without fabricated numbers, openEMS `.m` generation, Octave
+  vector formatting, the Stage 8 public-board render-log parser, record/asset consistency
+  and zero-JS/byte-budget site invariants. `plot_sparams.py` regenerates the ASCII/mathtext
+  overlay figures, `paper/scripts/sync_metrics.py --check` verifies **301 LaTeX macros**
+  against the JSON records (including Stage 8 public-board, GUI-demo and site-page bytes),
   and `paper/scripts/plot_paper_figures.py` regenerates architecture/roofline figures.
 - KiCad parser/voxelizer tests cover S-expression error spans, truncated-input panic safety,
   unknown-token skipping, coordinate/rotation transforms, pad/track/via/zone rasterization,
@@ -687,20 +785,32 @@ assuming `V = R I`.
   4.04 s CPU raster; assets `wave-loop.gif` 2,060,326 B, `wave-loop.webm` 132,858 B,
   `wave-loop.mp4` 174,582 B, `wave-poster.png` 301,772 B; 3D 960×540 multi-slice test
   120 frames in 2.97 s raster.
-- Stage 6/7 whitepaper and site: `paper/build.ps1` compiles the 10-page, 588 KB IEEEtran
-  PDF (588,010 B) with Tectonic 0.17.0 (`paper/copperwave.log`: 0 undefined
+- Stage 8 GUI + public board: `copperwave-gui` serves the embedded Studio workbench on
+  `127.0.0.1:7373`, launching real `copperwave` child jobs (zero additional crates). Live
+  public MIFA test (`benchmarks/results/public_board_mifa.json`): 2-port sweep grid
+  426 × 423 × 43 = 7,748,514 cells, 264.30 MiB, 800 steps × 2 excitations, 3.2505 s,
+  3,814.1 MCells/s, 184.0 GB/s (40.36 %), passivity PASS 0.9998, reciprocity PASS 0.00000,
+  |S11| = 0.00 dB, |S21| −70.38 dB @ 1.50 GHz to −76.22 dB @ 3.50 GHz, `.s2p` 3,775 B;
+  field preview 130 × 130 × 84 = 1,419,600 cells, 200 steps, 16 frames at 10 fps, 480 × 480,
+  93.55 ms GPU capture, 198.46 ms CPU raster, 105.32 MiB staging, GIF 200,999 B, PNG poster
+  217,338 B. The 28.0 s Playwright demo (1366 × 900, 25 fps, no audio) is published as
+  WebM 1,062,731 B, MP4 1,038,668 B, poster 302,690 B plus three full-page screenshots.
+- Stage 6–8 whitepaper and site: `paper/build.ps1` compiles the **12-page, 864,759 B**
+  IEEEtran PDF with Tectonic 0.17.0 (`paper/copperwave.log`: 0 undefined
   references/citations, 0 overfull boxes, 0 `\tbd{}`/`[TBD]` markers; only benign Times
-  font-shape/underfull warnings); `paper/generated_metrics.tex` has 248 macros synchronized
-  from JSON; PDF copied to `site/assets/copperwave.pdf`. Final `index.html` + `style.css`
-  = **19,705 B** (<20,000, 295 B headroom), zero JavaScript, favicon + OpenGraph/Twitter
-  tags, all internal links/assets HTTP 200, and Playwright Chromium checks at 1280/768/390
-  px found zero page overflow; contrast ratios meet WCAG AA (≥4.5:1 text) and focus
-  outlines are 2 px copper. Deployment files (`site/.nojekyll`, `_headers`, `robots.txt`,
-  `sitemap.xml`, `DEPLOYMENT.md`, `.github/workflows/pages.yml`) are committed, the repo is
-  pushed to `https://github.com/AdaLEX-dev/CopperWave` (`main`), and GitHub Pages is live at
-  `https://adalex-dev.github.io/CopperWave/` (workflow run success; all live assets verified
-  200 and byte-identical to local). `gh` 2.108.0, Node.js 26.15.1 and Wrangler 4.176.0 are
-  installed; Wrangler/Cloudflare is not authenticated (GitHub Pages is the live target).
+  font-shape/underfull warnings); `paper/generated_metrics.tex` has **301 macros**
+  synchronized from JSON; PDF copied to `site/assets/copperwave.pdf`. Final
+  `index.html` + `style.css` = **19,884 B** (<20,000, 116 B headroom), zero JavaScript on
+  all four pages; secondary pages `studio.html` (17,671 B), `benchmarks.html` (22,095 B),
+  `guide.html` (25,434 B) and shared `pages.css` (5,876 B) add 71,076 B (90,960 B total
+  HTML/CSS). Playwright Chromium checks at 1280/768/390 px on all four pages found zero
+  horizontal overflow, zero console errors, zero failed assets, zero missing `alt` text and
+  zero `<script>` tags; contrast ratios meet WCAG AA (≥4.5:1 text) and focus outlines are
+  2 px copper. Deployment files (`site/.nojekyll`, `_headers`, 4-page `sitemap.xml`,
+  `DEPLOYMENT.md`, `.github/workflows/pages.yml`) are committed, and GitHub Pages is live
+  at `https://adalex-dev.github.io/CopperWave/` from `main`. `gh` 2.108.0, Node.js 26.15.1
+  and Wrangler 4.176.0 are installed; Wrangler/Cloudflare is not authenticated (GitHub
+  Pages is the live target).
 - CPML GPU-vs-CPU reference: all six fields match a direct full-grid scalar CPML reference
   on an 18×16×12 grid with FR-4 and PEC blocks crossing/inside CPML, tolerance 3 × 10⁻⁵.
 - 3D CPML reflection test: 40³ CPML box (10-cell layer) vs 80³ PEC reference, 8 GHz pulse,
@@ -713,24 +823,31 @@ assuming `V = R I`.
 ## Documentation
 
 - [`paper/copperwave.tex`](paper/copperwave.tex) / [`paper/copperwave.pdf`](paper/copperwave.pdf) —
-  completed 10-page IEEEtran whitepaper (Stages 1–6, real openEMS overlays, failure/voxel
-  analysis, VNA roadmap, architecture and roofline figures, reproducibility); every measured
-  number comes from `paper/generated_metrics.tex` via `paper/scripts/sync_metrics.py`, and
-  `paper/build.ps1` rebuilds the PDF with Tectonic (or pdflatex/latexmk) and syncs the site copy.
-- [`site/index.html`](site/index.html) + [`site/style.css`](site/style.css) — deployable
-  zero-JS research-lab landing page (19,705 B < 20 KB) with the looping `<video>` wave clip
-  (WebM/MP4, GIF/poster fallback), real openEMS speed-ups, honest −0.66 GHz voxel note,
-  favicon/social meta, hero/footer PDF links and live roadmap.
+  12-page IEEEtran whitepaper (864,759 B; Stages 1–8, real openEMS overlays, failure/voxel
+  analysis, Studio GUI + public-board section and figure, VNA roadmap, architecture and
+  roofline figures, reproducibility); every measured number comes from
+  `paper/generated_metrics.tex` via `paper/scripts/sync_metrics.py`, and `paper/build.ps1`
+  rebuilds the PDF with Tectonic (or pdflatex/latexmk) and syncs the site copy.
+- [`site/index.html`](site/index.html) + [`site/style.css`](site/style.css) —
+  zero-JS research-lab home page (19,884 B < 20 KB) with the 28 s Studio demo `<video>`,
+  the looping `<video>` wave clip, five-row performance table, component cards and quick
+  reproduce block; secondary pages [`site/studio.html`](site/studio.html) (GUI tour, public
+  board report, screenshots), [`site/benchmarks.html`](site/benchmarks.html) (all measured
+  tables, figures, raw records) and [`site/guide.html`](site/guide.html) (build, GUI, CLI
+  cookbook, port maps, flags, troubleshooting) share [`site/pages.css`](site/pages.css).
+- [`docs/GUI.md`](docs/GUI.md) — CopperWave Studio architecture, endpoints, job artifacts,
+  public-board details, demo recording workflow, tests and limits.
 - [`site/DEPLOYMENT.md`](site/DEPLOYMENT.md) — exact local validation, GitHub Pages,
   Cloudflare Pages (`wrangler pages deploy site`), custom-domain, cache-purge and
   post-deploy checks.
-- [`docs/WEBSITE_BLUEPRINT.md`](docs/WEBSITE_BLUEPRINT.md) — exact site file structure,
-  section layout, palette and deployment blueprint.
-- [`docs/STAGE_PROMPTS.md`](docs/STAGE_PROMPTS.md) — copy-paste prompts for Stages 2–7
-  (Stage 6 and Stage 7 prompts refreshed with final paper/PDF, exact asset sizes, current
-  19,705-byte site state and the 295-byte headroom).
+- [`docs/WEBSITE_BLUEPRINT.md`](docs/WEBSITE_BLUEPRINT.md) — Stage 8 four-page file
+  structure, byte budgets, page layouts, visual language and deployment checklist.
+- [`docs/STAGE_PROMPTS.md`](docs/STAGE_PROMPTS.md) — copy-paste prompts/handoff for
+  Stages 2–8 (final Stage 8 state: 94 Rust + 13 Python tests, 301 macros, 12-page paper,
+  GUI demo assets and 19,884-byte home + 71,076-byte secondary pages).
 - [`benchmarks/README.md`](benchmarks/README.md) — Stage 1/2 runners, Stage 3 fixtures, Stage 4
-  board/openEMS results, tool-bundle discovery and Stage 5 render asset notes.
+  board/openEMS results, tool-bundle discovery, Stage 5 render asset notes and Stage 8
+  public-board/GUI demo scripts and records.
 - [`crates/copperwave-kicad/README.md`](crates/copperwave-kicad/README.md) — parser/voxelizer
   API, coordinate mapping, rasterization rules, fixture statistics and limitations.
 

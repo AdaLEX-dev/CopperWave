@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmarks — CopperWave on Intel Arc B580 vs. openEMS</title>
+<meta name="description" content="CopperWave measured results on Intel Arc B580: GPU kernel and CPML throughput, KiCad board S-parameters, real openEMS 0.37 comparison, renders and public-board live test.">
+<meta name="theme-color" content="#f3f0e8">
+<meta property="og:title" content="CopperWave benchmarks — Arc B580 vs. openEMS">
+<meta property="og:description" content="6,120 MCells/s Stage 1 PEC, 3,002 MCells/s with CPML, 101.7× and 125.4× end-to-end speed-ups over openEMS 0.37.0.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://adalex-dev.github.io/CopperWave/assets/gui-demo-poster.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead wrap">
+<a class="brand" href="index.html" aria-label="CopperWave home"><span class="brand__mark" aria-hidden="true"></span>CopperWave</a>
+<nav aria-label="Primary">
+<a href="studio.html">Studio</a>
+<a href="benchmarks.html" aria-current="page">Benchmarks</a>
+<a href="guide.html">Guide</a>
+<a href="assets/copperwave.pdf">Paper</a>
+<a href="https://github.com/AdaLEX-dev/CopperWave">GitHub ↗</a>
+</nav>
+</header>
+<main id="main">
+<section class="page-hero wrap" aria-labelledby="bench-h1">
+<div>
+<p class="eyebrow"><a href="index.html">CopperWave</a> / Benchmarks</p>
+<h1 id="bench-h1">Measured on an Arc B580, not marketing.</h1>
+<p class="lede">Every number on this page comes from saved JSON, logs and Touchstone files under <code>benchmarks/results/</code>. Medians of repeated runs on one machine, a real openEMS 0.37.0 head-to-head on the same CPU, honest voxelization caveats, and a live test on a third-party MIT board.</p>
+<div class="pill-row" aria-label="Test platform">
+<span>Intel Arc B580 · 12 GB · 456 GB/s</span><span>Vulkan 101.9261</span><span>Windows 11</span><span>Ryzen 5 5600 · 16 GB</span><span>openEMS 0.37.0 / Octave 11.3</span>
+</div>
+</div>
+<aside class="page-side">
+<strong>How to read the numbers</strong>
+<p>Stage 1/2 are medians of 5 process runs; Stage 4 board results are medians of 3. Timing is GPU queue-submit to device idle for CopperWave, and <code>RunOpenEMS</code> + <code>calcPort</code> wall time for openEMS.</p>
+<p>Effective bandwidth is the 48.25 B/cell-step algorithmic lower bound (six FP32 fields read+written plus 2-bit material), not a hardware counter.</p>
+</aside>
+</section>
+<section class="stats wrap" aria-label="Headline benchmark metrics">
+<div><strong>6,120.2</strong><span>Stage 1 PEC MCells/s</span></div>
+<div><strong>3,001.9</strong><span>Stage 2 CPML MCells/s</span></div>
+<div><strong>101.7×</strong><span>microstrip vs openEMS</span></div>
+<div><strong>125.4×</strong><span>meander vs openEMS</span></div>
+</section>
+
+<section class="section wrap pad-top" id="kernels" aria-labelledby="kernels-title">
+<div class="section__head">
+<p class="section__num">01</p>
+<h2 id="kernels-title">GPU kernels</h2>
+</div>
+<div class="section__body">
+<p class="lead"><strong>Default 128 × 128 × 64 Yee cavity, 500 steps, 16-step warm-up.</strong> Stage 1 is the PEC fast path; Stage 2 turns on face-only CFS-CPML with 10 cells per face. Both use the same 48.25 B/cell-step traffic model.</p>
+<div class="table-wrap">
+<table class="data">
+<caption>Stage 1 and Stage 2 on Intel Arc B580 — median of 5 runs</caption>
+<thead><tr><th scope="col">Metric</th><th scope="col">Stage 1 · PEC</th><th scope="col">Stage 2 · CPML</th></tr></thead>
+<tbody>
+<tr><td>Grid / active cells</td><td>128 × 128 × 64 · 1,048,576</td><td>128 × 128 × 64 · 1,048,576</td></tr>
+<tr><td>Timesteps / cell-updates</td><td>500 (16 warm-up) · 524,288,000</td><td>500 (16 warm-up) · 524,288,000</td></tr>
+<tr><td>Wall-clock median (range)</td><td>85.67 ms (83.47–85.74 ms)</td><td>174.65 ms (173.99–175.70 ms)</td></tr>
+<tr><td>Throughput median</td><td>6,120.2 MCells/s (6,114.7–6,281.4)</td><td>3,001.9 MCells/s (2,984.0–3,013.4)</td></tr>
+<tr><td>Effective bandwidth</td><td>295.3 GB/s · 64.76 % of 456 GB/s</td><td>144.84 GB/s · 31.76 % of 456 GB/s</td></tr>
+<tr><td>Device memory</td><td>28.65 MiB · 30,046,720 B</td><td>38.66 MiB · 40,535,552 B (+10.00 MiB)</td></tr>
+<tr><td>Boundary physics</td><td>PEC cavity walls</td><td>−73.16 dB peak / −83.52 dB late RMS reflection</td></tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table class="data">
+<caption>Exact Stage 2 CPML memory accounting</caption>
+<thead><tr><th scope="col">Buffer group</th><th scope="col">Bytes</th><th scope="col">MiB</th></tr></thead>
+<tbody>
+<tr><td>Stage 1: 6 FP32 fields, 2-bit materials, 516-slot params</td><td>30,046,720</td><td>28.6548</td></tr>
+<tr><td>24 face-only <code>psi</code> slabs (2,621,440 FP32)</td><td>10,485,760</td><td>10.0000</td></tr>
+<tr><td>Electric + magnetic coefficient LUTs (6 × 32 × vec4)</td><td>3,072</td><td>0.0029</td></tr>
+<tr><td><strong>Stage 2 CPML total</strong></td><td><strong>40,535,552</strong></td><td><strong>38.6577</strong></td></tr>
+</tbody>
+</table>
+</div>
+<div class="callout">
+<h3>Other verified solver checks</h3>
+<ul>
+<li><strong>3D CPML reflection:</strong> 40³ CPML box vs. 80³ PEC reference, 8 GHz pulse, τ = 20 steps, 140 steps: peak −73.16 dB, late-window RMS −83.52 dB.</li>
+<li><strong>Lumped-port Thevenin/Ampere identity:</strong> max error 1.6 × 10⁻⁹ A on the driven port and 5.7 × 10⁻¹⁴ A on the matched port; oriented +x/−y/−z ports and FR-4-filled gaps covered by GPU tests.</li>
+<li><strong>GPU vs. CPU references:</strong> all six fields match full-grid scalar references with CPML and material blocks to 3 × 10⁻⁵.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="boards" aria-labelledby="boards-title">
+<div class="section__head">
+<p class="section__num">02</p>
+<h2 id="boards-title">KiCad boards</h2>
+</div>
+<div class="section__body">
+<p class="lead"><strong>Two CopperWave-designed benchmark boards, end to end on the B580.</strong> Both use 0.25 mm Yee cells, 10 CPML cells and 4 air cells. <code>microstrip_50ohm</code> is a 20 × 10 mm four-layer line with two vertical 50 Ω ports and a 0.1–10 GHz sweep; <code>meander_2g4</code> is a 24 × 20 mm four-layer meandered monopole with an integrated MIM capacitor and one vertical port over 1–4 GHz.</p>
+<div class="table-wrap">
+<table class="data">
+<caption>Stage 4 board runs — median of 3 release runs</caption>
+<thead><tr><th scope="col">Metric</th><th scope="col">microstrip_50ohm</th><th scope="col">meander_2g4</th></tr></thead>
+<tbody>
+<tr><td>Voxel grid / active cells</td><td>108 × 68 × 37 · 271,728</td><td>124 × 108 × 37 · 495,504</td></tr>
+<tr><td>Padded cells / device memory</td><td>349,440 · 14.37 MiB</td><td>617,760 · 36.08 MiB</td></tr>
+<tr><td>Voxel counts (vacuum / FR-4 / PEC)</td><td>248,944 / 19,184 / 3,600 · 1.32 % fill</td><td>440,901 / 50,055 / 4,548 · 0.92 % fill</td></tr>
+<tr><td>Excitations × steps</td><td>2 × 8,000 = 16,000</td><td>1 × 60,000 = 60,000</td></tr>
+<tr><td>Wall-clock median</td><td>915.5 ms</td><td>5,737.9 ms</td></tr>
+<tr><td>Throughput / effective bandwidth</td><td>4,748.8 MCells/s · 229.13 GB/s (50.25 %)</td><td>5,181.4 MCells/s · 250.00 GB/s (54.83 %)</td></tr>
+<tr><td>Touchstone export</td><td>101 points, 0.1–10 GHz, RI, R 50</td><td>151 points, 1–4 GHz, RI, R 50</td></tr>
+<tr><td>S-parameter sanity</td><td>S11 dip −33.92 dB @ 2.575 GHz; S11 @ 2.4 GHz −20.83 dB; S21 @ 2.4 GHz −0.05 dB; passivity 1.0047 PASS; reciprocity 0.00148 PASS</td><td>S11 dip −20.44 dB @ 2.400 GHz; passivity 0.9975 PASS; reciprocity n/a (1-port)</td></tr>
+</tbody>
+</table>
+</div>
+<div class="gallery">
+<figure>
+<img src="assets/microstrip-sparams.png" width="1254" height="722" alt="CopperWave versus openEMS S11 and S21 magnitude curves for the 50-ohm microstrip benchmark board.">
+<figcaption><span class="mono-label">Fig. 1</span> Microstrip 50 Ω: |S11| and |S21| from CopperWave (B580) and openEMS 0.37.0. Insertion loss agrees to 0.87 dB RMS; deep return-loss null frequencies are mesh-sensitive.</figcaption>
+</figure>
+<figure>
+<img src="assets/meander-s11.png" width="1254" height="722" alt="CopperWave versus openEMS S11 curves for the 2.4 GHz meander antenna benchmark board.">
+<figcaption><span class="mono-label">Fig. 2</span> Meander 2.4 GHz: the resonance shift (−0.66 GHz) is dominated by conservative 0.25 mm voxel dilation of the 0.5 mm trace to 1.0 mm; openEMS resolves the physical trace.</figcaption>
+</figure>
+</div>
+<p class="footnote">Warnings reported honestly by the voxelizer: both boards snap 3 copper layers thinner than 0.25 mm to one z-cell each, and conservatively fill unresolved via drills (4 on microstrip, 5 on meander) as solid PEC barrels. The meander's integrated MIM capacitor is approximated by the 0.25 mm grid; that geometry difference is the main source of the resonance shift. Raw records: <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/microstrip_50ohm_copperwave_b580.json">microstrip JSON</a> / <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/meander_2g4_copperwave_b580.json">meander JSON</a> / <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/stage4_summary.md">stage4_summary.md</a>.</p>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="openems" aria-labelledby="openems-title">
+<div class="section__head">
+<p class="section__num">03</p>
+<h2 id="openems-title">openEMS 0.37.0</h2>
+</div>
+<div class="section__body">
+<p class="lead"><strong>A real head-to-head, not an estimate.</strong> The benchmark boards were exported to openEMS/Octave models and solved on the same Ryzen 5 5600 to the −40 dB end criterion. openEMS 0.37.0 / CSXCAD 0.7.0 / GNU Octave 11.3.0 selected 6–9 native multithreaded cores.</p>
+<div class="table-wrap">
+<table class="data">
+<caption>CopperWave B580 vs. openEMS 0.37.0 on Ryzen 5 5600</caption>
+<thead><tr><th scope="col">Metric</th><th scope="col">microstrip_50ohm</th><th scope="col">meander_2g4</th></tr></thead>
+<tbody>
+<tr><td>openEMS mesh cells / timesteps</td><td>239,760 · 8,385–8,729 per excitation</td><td>437,760 · 110,050</td></tr>
+<tr><td>CopperWave B580 wall (median)</td><td>0.9155 s</td><td>5.7379 s</td></tr>
+<tr><td>openEMS 0.37.0 CPU wall (6–9 threads)</td><td>93.07 s</td><td>719.46 s</td></tr>
+<tr><td><strong>Speed-up (openEMS / CopperWave)</strong></td><td><strong>101.7×</strong></td><td><strong>125.4×</strong></td></tr>
+<tr><td>RMS / peak |ΔS11|</td><td>9.56 / 38.15 dB (deep null bins differ)</td><td>2.93 / 20.42 dB</td></tr>
+<tr><td>RMS / peak |ΔS21|</td><td>0.87 / 2.05 dB</td><td>n/a (1-port)</td></tr>
+<tr><td>Minimum-return-loss bin</td><td>CopperWave 2.575 GHz vs. openEMS 7.030 GHz</td><td>CopperWave 2.400 GHz vs. openEMS 3.060 GHz</td></tr>
+<tr><td>Passivity max column power</td><td>1.00466 CopperWave / 0.99991 openEMS (both PASS)</td><td>0.99754 CopperWave / 1.00275 openEMS (both PASS)</td></tr>
+<tr><td>Reciprocity max |S21−S12|</td><td>0.00148 CopperWave / 0.000002 openEMS</td><td>n/a</td></tr>
+</tbody>
+</table>
+</div>
+<p class="footnote">Protocol: same physical board geometry and stackup above In1.Cu; CopperWave uses its conservative 0.25 mm voxel grid while openEMS uses the physical 0.43/0.50 mm trace widths on a 0.25 mm rectilinear mesh with 8-cell PML; both use z-directed 50 Ω lumped ports at the same reference planes. CopperWave time is GPU queue-submit-to-idle for all excitations; openEMS time wraps <code>RunOpenEMS</code> + <code>calcPort</code> for all excitations. This is not a like-for-like CPU/GPU power measurement. Raw data: <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/openems_status.json">openems_status.json</a> (status <code>completed</code>), <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/microstrip_50ohm_b580_vs_openems.json">microstrip comparison JSON</a>, <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/meander_2g4_b580_vs_openems.json">meander comparison JSON</a>.</p>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="renders" aria-labelledby="renders-title">
+<div class="section__head">
+<p class="section__num">04</p>
+<h2 id="renders-title">Renders</h2>
+</div>
+<div class="section__body">
+<p class="lead"><strong>Chunked GPU readback straight into shareable video.</strong> The Stage 5 exporter captures the selected field in ping-pong staging chunks while stepping, rasterizes in CPU (symlog colormap, top-copper overlay, bitmap labels), and writes GIF/PNG in Rust plus WebM/MP4 through ffmpeg.</p>
+<div class="split">
+<div class="table-wrap">
+<table class="data">
+<caption>Stage 5 output assets</caption>
+<thead><tr><th scope="col">Asset</th><th scope="col">Value</th></tr></thead>
+<tbody>
+<tr><td>2D wave loop</td><td>180 frames · 30 fps · 6.0 s · 640 × 640</td></tr>
+<tr><td>Grid / slice / scale</td><td>128 × 128 × 64 · z = 16 · symlog −40–0 dB</td></tr>
+<tr><td>Capture / raster</td><td>296.8 ms · 848.36 MiB staged · 4.04 s raster</td></tr>
+<tr><td>wave-loop.gif</td><td>2,060,326 B · 16 colors · infinite loop</td></tr>
+<tr><td>wave-loop.webm / .mp4</td><td>132,858 B VP9 / 174,582 B H.264 · no audio</td></tr>
+<tr><td>wave-poster.png</td><td>301,772 B · 640 × 640 peak-energy frame</td></tr>
+<tr><td>3D multi-slice test</td><td>120 frames · 360 steps · 960 × 540 · 2.97 s raster</td></tr>
+</tbody>
+</table>
+</div>
+<figure class="figure figure--page">
+<img src="assets/render-3d.png" width="960" height="540" alt="CopperWave 3D orthographic multi-slice render of Ez waves on three z planes with copper and cyan colormap.">
+<figcaption><span class="mono-label">Fig. 3</span> 960 × 540 3D three-plane multi-slice still (planes z = 8, 16, 24; 120 frames, 360 steps, 2.97 s raster). The looping 2D clip plays on the <a href="index.html#simulation">home page</a>.</figcaption>
+</figure>
+</div>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="public" aria-labelledby="public-title">
+<div class="section__head">
+<p class="section__num">05</p>
+<h2 id="public-title">Public board</h2>
+</div>
+<div class="section__body">
+<p class="lead"><strong>Stage 8: a live run on a third-party board.</strong> <a href="https://github.com/Blaze-Pascal/EKA-PiF-MIFA">Blaze-Pascal/EKA-PiF-MIFA</a> (MIT, author Blazej Chodorowski, commit <code>044796988d56a6edeaae07ec8f89c4150ba93d83</code>) is copied unmodified into <code>examples/public_board/mifa/</code>. CopperWave-authored ports P1/P2 straddle the unpopulated Pi matching network as an as-routed open-circuit continuity check.</p>
+<div class="split">
+<figure class="figure">
+<img src="assets/public-mifa-poster.png" width="480" height="480" alt="Peak-energy 2D Ez field slice above the imported public MIFA board: copper and cyan wave rings around the board.">
+<figcaption><span class="mono-label">Fig. 4</span> Peak-energy frame of the 16-frame public-board field preview (1 mm cell, 130 × 130 × 84 grid, 200 steps, slice z = 30, soft dipole at 65,65,46). <a href="assets/public-mifa-field.gif">Looping GIF</a>.</figcaption>
+</figure>
+<div class="prose">
+<h3>What the numbers say — and do not say</h3>
+<p>At 0.125 mm cells the board voxelizes to 426 × 423 × 43 = 7,748,514 cells, 264.30 MiB device memory, 3.19 % copper fill, with default 1.6 mm FR-4 stackup (the upstream file has no explicit KiCad stackup). Two 800-step excitations take 3.25 s at 3,814.1 MCells/s.</p>
+<p>Across 1.5–3.5 GHz (21 points): |S11| = 0.00 dB, |S21| from −70.38 dB at 1.50 GHz to −76.22 dB at 3.50 GHz, passivity PASS (0.9998), reciprocity PASS (0.00000). Near-total reflection and very high isolation are exactly what an open Pi network should produce; this validates the live import → solve → Touchstone → GUI path, not antenna impedance or VNA/HFSS accuracy.</p>
+<p>Raw files: <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/public_board_mifa.json">public_board_mifa.json</a>, <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/public_board_mifa.s2p">.s2p</a>, <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/public_board_mifa_2port.log">sweep log</a>, <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/public_board_mifa_render.log">render log</a>, <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/gui_demo.json">GUI demo record</a>.</p>
+</div>
+</div>
+<div class="table-wrap mt">
+<table class="data">
+<caption>Stage 8 public MIFA board — measured on Intel Arc B580</caption>
+<thead><tr><th scope="col">Quantity</th><th scope="col">Two-port sweep</th><th scope="col">Field preview</th></tr></thead>
+<tbody>
+<tr><td>Grid / active cells</td><td>426 × 423 × 43 · 7,748,514</td><td>130 × 130 × 84 · 1,419,600</td></tr>
+<tr><td>Cell / steps / excitations</td><td>0.125 mm · 800 · 2</td><td>1.0 mm · 200 · 1 dipole</td></tr>
+<tr><td>GPU timing</td><td>3.2505 s wall · 3,814.1 MCells/s</td><td>93.55 ms capture · 198.46 ms raster</td></tr>
+<tr><td>Effective bandwidth / memory</td><td>184.0 GB/s (40.36 %) · 264.30 MiB</td><td>105.32 MiB staged readback</td></tr>
+<tr><td>Key output</td><td>|S11| 0.00 dB · |S21| −70.38 to −76.22 dB</td><td>16 frames · 200,999 B GIF · 217,338 B PNG</td></tr>
+<tr><td>Checks</td><td>passivity PASS 0.9998 · reciprocity PASS 0.00000</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="raw" aria-labelledby="raw-title">
+<div class="section__head">
+<p class="section__num">06</p>
+<h2 id="raw-title">Raw data</h2>
+</div>
+<div class="section__body">
+<p class="lead">Everything needed to audit or reproduce the tables: scripts, JSON records, logs, Touchstone files and the manuscript.</p>
+<div class="table-wrap">
+<table class="data">
+<caption>Saved records under benchmarks/results/</caption>
+<thead><tr><th scope="col">Record</th><th scope="col">Contents</th></tr></thead>
+<tbody>
+<tr><td>stage1_b580.json · .md</td><td>5-run PEC samples, summary, layout and traffic model</td></tr>
+<tr><td>stage2_b580.json · .md</td><td>5-run CPML samples, summary, exact memory accounting</td></tr>
+<tr><td>cpml_reflection.json · gpu_port_validation.json</td><td>3D CPML reflection and Thevenin/Ampere identity checks</td></tr>
+<tr><td>stage4_summary.json · .csv · .md</td><td>Board medians, voxel counts, S-parameter sanity</td></tr>
+<tr><td>microstrip_50ohm_*.{json,log,s2p,md}</td><td>CopperWave microstrip Touchstone and log</td></tr>
+<tr><td>meander_2g4_*.{json,log,s1p,md}</td><td>CopperWave meander Touchstone plus convergence study</td></tr>
+<tr><td>*_b580_vs_openems.{json,csv,md}</td><td>openEMS comparison deltas, resonance shifts, speed-ups</td></tr>
+<tr><td>openems/*.{m,s1p,s2p,log,txt}</td><td>Generated models, openEMS Touchstone, logs and timings</td></tr>
+<tr><td>stage5_render.json</td><td>Render timings and verified asset byte counts</td></tr>
+<tr><td>public_board_mifa.json · .s2p · *_2port.log</td><td>Public MIFA 2-port sweep record and Touchstone</td></tr>
+<tr><td>public_board_mifa_render.log</td><td>Public MIFA field preview render log</td></tr>
+<tr><td>gui_demo.json</td><td>GUI demo video/screenshot metadata and asset sizes</td></tr>
+</tbody>
+</table>
+</div>
+<ul class="downloads">
+<li><a href="https://github.com/AdaLEX-dev/CopperWave/tree/main/benchmarks/results">All results on GitHub</a></li>
+<li><a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/public_board_mifa.s2p">public_board_mifa.s2p</a></li>
+<li><a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/stage4_summary.md">stage4_summary.md</a></li>
+<li><a href="assets/copperwave.pdf">Whitepaper PDF</a></li>
+<li><a href="assets/gui-demo.webm">GUI demo WebM</a></li>
+</ul>
+<pre class="mt"><code><span class="dim"># Stage 1 + Stage 2 benchmarks</span>
+cargo build --release -p copperwave-cli --bins
+python benchmarks/scripts/run_stage1_bench.py --runs 5
+python benchmarks/scripts/run_stage2_bench.py --runs 5
+<span class="dim"># Stage 4 boards + real openEMS comparison</span>
+python benchmarks/scripts/run_board_bench.py --all --runs 3
+python benchmarks/scripts/generate_openems.py
+python benchmarks/scripts/run_openems.py --tools-dir F:/CopperWaveTools1
+python benchmarks/scripts/compare_sparams.py
+python benchmarks/scripts/export_results.py
+python benchmarks/scripts/plot_sparams.py
+<span class="dim"># Stage 8 public board live test (JSON + Touchstone + GIF + poster)</span>
+python benchmarks/scripts/run_public_board.py
+<span class="dim"># metadata sync + paper PDF + site copy</span>
+.\paper\build.ps1</code></pre>
+</div>
+</section>
+
+<nav class="page-nav wrap" aria-label="More pages">
+<a href="studio.html"><span>Previous</span><strong>CopperWave Studio</strong><em>28 s live GUI demo, screenshots and the public MIT board report.</em></a>
+<a href="guide.html"><span>Next</span><strong>Guide</strong><em>Build, GUI and CLI recipes, port maps, flag reference and troubleshooting.</em></a>
+</nav>
+</main>
+<footer class="footer wrap">
+<div>
+<p><strong>CopperWave</strong> · MIT / Apache-2.0 · no CUDA, no seat licences.</p>
+<p class="footer__links"><a href="https://github.com/AdaLEX-dev/CopperWave">GitHub</a> · <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/paper/copperwave.tex">Whitepaper source</a> · <a href="assets/copperwave.pdf">Whitepaper PDF</a></p>
+</div>
+<p class="footer__note">Public board: <a href="https://github.com/Blaze-Pascal/EKA-PiF-MIFA">Blaze-Pascal/EKA-PiF-MIFA</a> (MIT) · <a href="studio.html#public-board">test details</a></p>
+</footer>
+</body>
+</html>

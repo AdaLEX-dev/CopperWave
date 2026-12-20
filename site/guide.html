@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide — build, run and extend CopperWave</title>
+<meta name="description" content="CopperWave guide: build the CLI and Studio GUI, run KiCad board simulations, write port maps, capture renders, understand the flags and troubleshoot.">
+<meta name="theme-color" content="#f3f0e8">
+<meta property="og:title" content="CopperWave guide — from KiCad file to Touchstone">
+<meta property="og:description" content="Build the CLI and local Studio GUI, run S-parameter sweeps and field renders, write port maps and read the public-board test.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://adalex-dev.github.io/CopperWave/assets/gui-demo-poster.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead wrap">
+<a class="brand" href="index.html" aria-label="CopperWave home"><span class="brand__mark" aria-hidden="true"></span>CopperWave</a>
+<nav aria-label="Primary">
+<a href="studio.html">Studio</a>
+<a href="benchmarks.html">Benchmarks</a>
+<a href="guide.html" aria-current="page">Guide</a>
+<a href="assets/copperwave.pdf">Paper</a>
+<a href="https://github.com/AdaLEX-dev/CopperWave">GitHub ↗</a>
+</nav>
+</header>
+<main id="main">
+<section class="page-hero wrap" aria-labelledby="guide-h1">
+<div>
+<p class="eyebrow"><a href="index.html">CopperWave</a> / Guide</p>
+<h1 id="guide-h1">From KiCad file to Touchstone, step by step.</h1>
+<p class="lede">Everything you need to build CopperWave, drive the Studio GUI, run the CLI on your own boards, write port maps, capture wave renders and understand what the solver does — and does not — claim.</p>
+<div class="pill-row" aria-label="Guide highlights">
+<span>Rust 1.87+ · edition 2024</span><span>Vulkan 1.2+ GPU</span><span>Windows · Linux</span><span>Two binaries</span><span>Zero JS on this site</span>
+</div>
+</div>
+<aside class="page-side">
+<strong>In a hurry?</strong>
+<p>Build both binaries, start Studio, pick a board and press Run:</p>
+<pre class="mt-s"><code>cargo build --release -p copperwave-cli --bins
+.\target\release\copperwave-gui.exe</code></pre>
+<p>Prefer the terminal? Jump to the <a href="#cli">CLI cookbook</a> or the <a href="#flags">flag reference</a>.</p>
+</aside>
+</section>
+
+<section class="section wrap pad-top" id="build" aria-labelledby="build-title">
+<div class="section__head">
+<p class="section__num">01</p>
+<h2 id="build-title">Build &amp; test</h2>
+</div>
+<div class="section__body">
+<p class="lead"><strong>One Cargo workspace, two release binaries.</strong> CopperWave targets Vulkan 1.2+ through <code>wgpu</code> 31; no CUDA, no proprietary runtime and no per-seat licence. <code>copperwave-kicad</code> has zero third-party dependencies.</p>
+<pre class="mt"><code><span class="dim"># workspace release build (CLI + Studio GUI)</span>
+cargo build --release -p copperwave-cli --bins
+<span class="dim"># full test suite: core GPU/CPU references, CPML, ports, KiCad, Touchstone, renders, GUI helpers</span>
+cargo test --workspace
+<span class="dim"># formatting and lints used in CI-style checks</span>
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+<span class="dim"># Python benchmark/paper tests and metric drift check</span>
+python benchmarks/scripts/test_benchmark_scripts.py
+python paper/scripts/sync_metrics.py --check
+<span class="dim"># rebuild the paper (syncs metrics, compiles with Tectonic, copies PDF to site/assets)</span>
+powershell -ExecutionPolicy Bypass -File paper\build.ps1</code></pre>
+<div class="cards mt">
+<article class="card">
+<p class="mono-label">target/release/copperwave(.exe)</p>
+<h3>Solver CLI</h3>
+<p>Stage 1/2 grid benchmarks, KiCad board import, multi-port S-parameters, Touchstone export and 2D/3D wave rendering.</p>
+<p class="card__status card__status--done">94 Rust tests · 13 Python tests</p>
+</article>
+<article class="card">
+<p class="mono-label">target/release/copperwave-gui(.exe)</p>
+<h3>CopperWave Studio</h3>
+<p>Local workbench on <code>127.0.0.1</code> that embeds its HTML/CSS/JS and drives the CLI as child jobs. Adds no new crates.</p>
+<p class="card__status card__status--done">Stage 8</p>
+</article>
+<article class="card">
+<p class="mono-label">paper/ + benchmarks/</p>
+<h3>Reproducible paper &amp; data</h3>
+<p>Scripts regenerate every JSON record, figure and LaTeX macro; the paper never hand-types a measured number.</p>
+<p class="card__status card__status--done">12-page IEEEtran PDF</p>
+</article>
+</div>
+<p class="footnote">Build requirements: Rust 1.87+ (edition 2024), a Vulkan 1.2+ GPU and current drivers. Optional: ffmpeg on <code>PATH</code>, <code>FFMPEG</code> env var or <code>--ffmpeg</code> for WebM/MP4 export; Python 3.10+ for benchmark scripts (standard library only).</p>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="gui" aria-labelledby="gui-title">
+<div class="section__head">
+<p class="section__num">02</p>
+<h2 id="gui-title">CopperWave Studio</h2>
+</div>
+<div class="section__body">
+<p class="lead"><strong>A local web UI wrapped around the real solver.</strong> Start it from the repository root, use the board library, then run either mode. Every job is a normal <code>copperwave</code> invocation saved under <code>artifacts/gui/jobs/</code>.</p>
+<ol class="steps mt">
+<li><b>01</b><div><h3>Start the workbench</h3><p>Run <code>.\target\release\copperwave-gui.exe</code>. It binds <code>127.0.0.1:7373</code> and opens your browser. Flags: <code>--port N</code>, <code>--no-open</code>, <code>--workspace PATH</code> (repository root containing <code>benchmarks/</code> and <code>examples/</code>), <code>--cli PATH</code> (explicit <code>copperwave</code> executable).</p></div></li>
+<li><b>02</b><div><h3>Choose a board or open a local file</h3><p>Built-ins: 50 Ω microstrip (2 ports), 2.4 GHz meander (1 port) and the public MIT MIFA board (2 ports across the unpopulated Pi network). Type a local <code>.kicad_pcb</code> path in the sidebar to voxelize and add it.</p></div></li>
+<li><b>03</b><div><h3>Edit ports and parameters</h3><p>The port table accepts name, KiCad x/y in mm, layer, signed orientation, Z0 and gap cells. The S-parameters tab exposes cell size, steps, CPML cells, air margin, carrier, pulse τ, sweep start/stop and points; <strong>Reset defaults</strong> restores the board's <code>board.json</code>.</p></div></li>
+<li><b>04</b><div><h3>Run and inspect live output</h3><p>Press <strong>Run</strong>. The log panel streams solver output; on exit Studio shows wall time, throughput, passivity, reciprocity, grid and memory cards, an inline SVG |S11|/|S21| plot and download links for Touchstone, PNG slices, the port map and the full log.</p></div></li>
+<li><b>05</b><div><h3>Field preview mode</h3><p>Switch to <strong>Field preview</strong> to capture a 2D <em>E<sub>z</sub></em> slice with a soft dipole or lumped port, choosing grid cell, margins, slice z, source cell, carrier, pulse, FPS and clip length. Results return as a looping GIF, a PNG poster and the log.</p></div></li>
+</ol>
+<div class="callout">
+<h3>How the local server stays local</h3>
+<p>The GUI listens on loopback only, serves embedded assets from memory, spawns <code>copperwave</code> with argument vectors (no shell), stores artifacts under <code>artifacts/gui/</code> and makes no external network requests. The page loads no fonts, CDNs or analytics. See the <a href="studio.html">Studio tour</a> for screenshots, the 28 s demo and the endpoint list.</p>
+</div>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="cli" aria-labelledby="cli-title">
+<div class="section__head">
+<p class="section__num">03</p>
+<h2 id="cli-title">CLI cookbook</h2>
+</div>
+<div class="section__body">
+<p class="lead"><strong>Defaults reproduce the Stage 1 benchmark exactly.</strong> Board mode derives the grid from voxelization and keeps CPML plus air margin around the imported geometry.</p>
+
+<h3>Stage 1 and Stage 2 grid benchmarks</h3>
+<pre class="mt-s"><code><span class="dim"># Stage 1: PEC cavity, 128x128x64, 500 steps, center dipole, 16 warm-up</span>
+.\target\release\copperwave.exe
+<span class="dim"># Stage 2: same grid with 10-cell CFS-CPML faces</span>
+.\target\release\copperwave.exe --boundary cpml --out cpml_slice.ppm
+<span class="dim"># Broadband CPML demo ring snapshot at step 160</span>
+.\target\release\copperwave.exe --boundary cpml --steps 160 --frequency-ghz 8.0 --tau-steps 20.0 --out ez_slice.ppm</code></pre>
+
+<h3>Inspect a KiCad board without a GPU</h3>
+<pre class="mt-s"><code>.\target\release\copperwave.exe `
+  --board examples\public_board\mifa\AntTest.kicad_pcb `
+  --port-map examples\public_board\mifa\board.json --ports 2 `
+  --boundary cpml --cpml-cells 10 --cell-mm 0.125 --board-margin-cells 4 `
+  --voxel-out artifacts\mifa_voxel.ppm --inspect-only</code></pre>
+<p class="mt-s">Prints the outline, resolved stackup, voxel counts, conservative warnings and port cells (P1 = (254, 268, 27), P2 = (254, 316, 27) on the MIFA board), writes the F.Cu material PPM and exits before touching Vulkan.</p>
+
+<h3>Two-port S-parameters + Touchstone</h3>
+<pre class="mt-s"><code>.\target\release\copperwave.exe `
+  --board examples\public_board\mifa\AntTest.kicad_pcb `
+  --port-map examples\public_board\mifa\board.json `
+  --ports 2 --excite-port all --boundary cpml --cpml-cells 10 `
+  --cell-mm 0.125 --board-margin-cells 4 --courant 0.95 `
+  --steps 800 --warmup 16 --frequency-ghz 2.4 --tau-steps 80.0 `
+  --freq-start-ghz 1.5 --freq-stop-ghz 3.5 --freq-points 21 `
+  --touchstone-format ri --touchstone artifacts\mifa.s2p `
+  --out artifacts\mifa_ez.ppm --voxel-out artifacts\mifa_voxel.ppm</code></pre>
+<p class="mt-s">Or run both canonical public-board jobs (sweep + field preview) and regenerate the saved record and website assets in one command: <code>python benchmarks/scripts/run_public_board.py</code>.</p>
+
+<h3>2D field preview above an imported board</h3>
+<pre class="mt-s"><code>.\target\release\copperwave.exe `
+  --board examples\public_board\mifa\AntTest.kicad_pcb `
+  --render-2d artifacts\mifa_frames --boundary cpml --cpml-cells 10 `
+  --cell-mm 1.0 --board-margin-cells 30 --steps 200 --warmup 16 `
+  --frequency-ghz 4.0 --tau-steps 20.0 --source dipole --source-cell 65,65,46 `
+  --slice-z 30 --fps 10 --clip-seconds 1.6 --width 480 --height 480 --scale symlog `
+  --poster artifacts\mifa_poster.png --gif artifacts\mifa_field.gif</code></pre>
+<p class="mt-s"><code>--source-cell X,Y,Z</code> places a soft dipole only in board-mode render runs (or with <code>--render-2d/--render-3d</code>); the cell must lie inside the interior grid. Without a board, the dipole defaults to the grid center.</p>
+
+<h3>Wave loop, WebM/MP4 and 3D multi-slice</h3>
+<pre class="mt-s"><code><span class="dim"># 2D CPML loop used on the home page</span>
+.\target\release\copperwave.exe --render-2d artifacts\wave_frames `
+  --grid 128x128x64 --steps 540 --warmup 16 --boundary cpml --cpml-cells 10 `
+  --fps 30 --clip-seconds 6.0 --width 640 --height 640 --scale symlog `
+  --gif site\assets\wave-loop.gif --webm site\assets\wave-loop.webm `
+  --mp4 site\assets\wave-loop.mp4 --poster site\assets\wave-poster.png
+<span class="dim"># 3D orthographic three-plane slice</span>
+.\target\release\copperwave.exe --render-3d artifacts\wave_frames_3d `
+  --grid 128x128x64 --steps 360 --fps 30 --clip-seconds 4.0 `
+  --width 960 --height 540 --scale symlog --poster artifacts\poster3d.png</code></pre>
+
+<h3>Benchmark suites</h3>
+<pre class="mt-s"><code>python benchmarks/scripts/run_stage1_bench.py --runs 5
+python benchmarks/scripts/run_stage2_bench.py --runs 5
+python benchmarks/scripts/run_board_bench.py --all --runs 3
+python benchmarks/scripts/run_public_board.py
+python benchmarks/scripts/record_gui_demo.py</code></pre>
+<p class="mt-s"><code>record_gui_demo.py</code> needs Playwright (Python) plus Edge/Chromium and ffmpeg; it drives a running Studio server with real clicks to regenerate the demo video and GUI screenshots.</p>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="ports" aria-labelledby="ports-title">
+<div class="section__head">
+<p class="section__num">04</p>
+<h2 id="ports-title">Port maps &amp; board.json</h2>
+</div>
+<div class="section__body">
+<p class="lead"><strong>A port map turns KiCad millimetres into solver cells.</strong> A board can carry a <code>board.json</code> with simulation defaults, frequency sweep, test ports and attribution. Studio reads it for defaults; the CLI uses its <code>ports</code> array.</p>
+<pre class="mt"><code>{
+  "schema": "copperwave.board.v1",
+  "name": "public_mifa_2g4",
+  "simulation": { "cell_mm": 0.125, "air_margin_cells": 4, "cpml_cells": 10,
+                  "boundary": "cpml", "courant": 0.95, "warmup_steps": 16,
+                  "steps": 800, "frequency_ghz": 2.4, "tau_steps": 80.0 },
+  "ports": [
+    { "name": "P1", "kicad_xy_mm": [107.2, 82.0], "layer": "dielectric 1",
+      "orientation": "+z", "z0_ohm": 50.0, "gap_cells": 1 },
+    { "name": "P2", "kicad_xy_mm": [107.2, 76.0], "layer": "dielectric 1",
+      "orientation": "+z", "z0_ohm": 50.0, "gap_cells": 1 }
+  ],
+  "frequency_sweep": { "start_ghz": 1.5, "stop_ghz": 3.5, "points": 21 }
+}</code></pre>
+<dl class="spec mt">
+<div><dt>kicad_xy_mm</dt><dd>KiCad board coordinates in mm. Mapped with FDTD +x = KiCad +x, FDTD +y = KiCad −y, FDTD +z = bottom-to-top stackup.</dd></div>
+<div><dt>layer</dt><dd>For vertical ports, the dielectric gap layer (for example <code>dielectric 1</code>). The port is placed on the top-adjacent cell beneath the upper copper layer, so thick substrates stay under F.Cu.</dd></div>
+<div><dt>orientation</dt><dd><code>+z</code>, <code>-z</code>, <code>+x</code>, <code>-x</code>, <code>+y</code> or <code>-y</code>. Defaults to <code>+z</code>.</dd></div>
+<div><dt>z0_ohm / gap_cells</dt><dd>Port reference impedance (default 50 Ω) and optional transverse strip of cells cleared to non-copper port material (0 or 1).</dd></div>
+<div><dt>port-cells</dt><dd>CLI alternative for quick tests: <code>--port-cells "254,268,27;254,316,27" --port-axes "+z,+z"</code>.</dd></div>
+</dl>
+<div class="callout">
+<h3>Ports must sit inside the physical core</h3>
+<p>Ports inside CPML, on PEC cells or outside the voxel grid are rejected with explicit errors. For a vertical port between F.Cu and In1.Cu, set <code>gap_cells: 1</code> if the port cell is copper; the resolver clears that cell in the port strip.</p>
+</div>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="flags" aria-labelledby="flags-title">
+<div class="section__head">
+<p class="section__num">05</p>
+<h2 id="flags-title">CLI flags</h2>
+</div>
+<div class="section__body">
+<p class="lead">The defaults (<code>--boundary pec --source dipole</code>, no <code>--board</code>) reproduce the Stage 1 benchmark exactly. Run <code>copperwave --help</code> for the built-in summary.</p>
+<div class="table-wrap">
+<table class="ref">
+<caption>copperwave CLI reference (selected flags — full list in README.md)</caption>
+<thead><tr><th scope="col">Flag</th><th scope="col">Default</th><th scope="col">Meaning</th></tr></thead>
+<tbody>
+<tr><td>--grid NXxNYxNZ</td><td>128x128x64</td><td>Interior Yee grid for non-board modes (ignored with <code>--board</code>).</td></tr>
+<tr><td>--steps N / --warmup N</td><td>500 / 16</td><td>Timed steps and zero-source warm-up steps.</td></tr>
+<tr><td>--dx-mm / --courant</td><td>1.0 / 0.95</td><td>Cell size for grid mode and CFL number S = c₀·Δt/Δx.</td></tr>
+<tr><td>--boundary pec|cpml</td><td>pec (render: cpml)</td><td>Rigid cavity walls or 10-cell face-only CFS-CPML.</td></tr>
+<tr><td>--cpml-cells / --cpml-order / --cpml-r0 / --cpml-kappa-max / --cpml-alpha-max</td><td>10 / 3 / 1e-8 / 5.0 / 0.05</td><td>CPML thickness and grading parameters.</td></tr>
+<tr><td>--source dipole|lumped</td><td>dipole</td><td>Soft Ez dipole or Thevenin lumped gap port.</td></tr>
+<tr><td>--port-cell X,Y,Z</td><td>grid center</td><td>Interior lumped-port cell; also used for field preview with <code>--source lumped</code>.</td></tr>
+<tr><td>--source-cell X,Y,Z</td><td>interior center</td><td>Soft dipole cell for board-mode render runs (interior only; rejected for non-dipole sources).</td></tr>
+<tr><td>--port-z-ohm</td><td>50.0</td><td>Lumped-port series/reference impedance.</td></tr>
+<tr><td>--frequency-ghz / --tau-steps / --amplitude</td><td>6.0 / 60.0 / 1.0</td><td>Gaussian-modulated source carrier, pulse width and amplitude.</td></tr>
+<tr><td>--board FILE.kicad_pcb</td><td>none</td><td>KiCad board import; grid derives from voxelization.</td></tr>
+<tr><td>--cell-mm F</td><td>0.5</td><td>Voxel cell size in mm and solver Δx in board mode.</td></tr>
+<tr><td>--board-margin-cells N</td><td>4</td><td>Air cells between board bounding box and CPML margin (≥ 1).</td></tr>
+<tr><td>--slice-z N</td><td>top copper</td><td>Material/field slice z index (interior grid).</td></tr>
+<tr><td>--voxel-out FILE / --out FILE</td><td>voxel_slice.ppm / ez_slice.ppm</td><td>P6 PPM outputs for material slice and mid-plane Ez slice.</td></tr>
+<tr><td>--inspect-only</td><td>off</td><td>Parse, voxelize and print the report, write the material slice, exit without Vulkan.</td></tr>
+<tr><td>--port-map FILE.json</td><td>none</td><td>Companion port map (KiCad xy, stackup layer, signed orientation, Z0, gap_cells).</td></tr>
+<tr><td>--port-cells "X,Y,Z;..." / --port-axes "+z,-z"</td><td>none / all +z</td><td>Explicit interior port cells and signed orientations as an alternative to a port map.</td></tr>
+<tr><td>--ports N</td><td>2</td><td>Number of ports (1–16); 1 writes <code>.s1p</code>, two write <code>.s2p</code>.</td></tr>
+<tr><td>--excite-port all|K</td><td>all</td><td>Excite every port for a full S-matrix or one 1-based port for a single column.</td></tr>
+<tr><td>--touchstone FILE / --touchstone-format ri|db|ma</td><td>none / ri</td><td>Touchstone v1.1 export (requires port map/cells and <code>--excite-port all</code>).</td></tr>
+<tr><td>--freq-start-ghz / --freq-stop-ghz / --freq-points</td><td>0.1 / 10.0 / 101</td><td>Linear S-parameter frequency grid.</td></tr>
+<tr><td>--render-2d DIR / --render-3d DIR</td><td>off</td><td>Enable 2D x-y slice or 3D orthographic three-plane capture.</td></tr>
+<tr><td>--fps / --clip-seconds / --duration-steps</td><td>30 / 6.0 / auto</td><td>Frame rate, clip duration and captured time steps.</td></tr>
+<tr><td>--width / --height</td><td>640 / 640 (3D: 960×540)</td><td>Output pixel dimensions.</td></tr>
+<tr><td>--scale linear|symlog</td><td>symlog in render</td><td>Signed-log −40–0 dB or fixed-clamp linear colormap.</td></tr>
+<tr><td>--gif / --webm / --mp4 / --poster / --ffmpeg</td><td>none / auto</td><td>Write looping GIF, VP9 WebM, H.264 MP4, PNG poster; optional ffmpeg path.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="kicad" aria-labelledby="kicad-title">
+<div class="section__head">
+<p class="section__num">06</p>
+<h2 id="kicad-title">KiCad notes</h2>
+</div>
+<div class="section__body">
+<p class="lead"><strong>Zero-dependency KiCad 10/11 import with conservative rasterization.</strong> The parser understands outlines, stackups, footprints/pads, tracks/arcs, vias, zones and <code>Edge.Cuts</code> geometry, and never panics on unknown or newer tokens.</p>
+<div class="cards">
+<article class="card">
+<p class="mono-label">Supported</p>
+<h3>Geometry &amp; stackup</h3>
+<p>Closed Edge.Cuts loops and cutouts, rotated rect/roundrect/circle/oval/custom pads, arc tracks, through/blind/buried vias, filled zone polygons, explicit or default 1.6 mm FR-4 stackups (εr = 4.4).</p>
+</article>
+<article class="card">
+<p class="mono-label">Conservative overfill</p>
+<h3>Never loses copper</h3>
+<p>Sub-cell traces, pads and via rings are dilated by half a cell diagonal. Layers thinner than a cell snap to one z-cell; unresolved drills become solid PEC barrels. Every approximation is reported as a warning.</p>
+</article>
+<article class="card">
+<p class="mono-label">Known limits</p>
+<h3>Read the warnings</h3>
+<p>NPTH holes and solder mask are not modelled; custom pads use a conservative bounding rectangle; zones need <code>filled_polygon</code> data; outer copper layers map to ≥ 1 z-cell. Details in <code>crates/copperwave-kicad/README.md</code>.</p>
+</article>
+</div>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="faq" aria-labelledby="faq-title">
+<div class="section__head">
+<p class="section__num">07</p>
+<h2 id="faq-title">Troubleshooting</h2>
+</div>
+<div class="section__body">
+<dl class="faq">
+<dt>No Vulkan adapter is found</dt>
+<dd>Install a Vulkan 1.2+ driver for your GPU. <code>--inspect-only</code> board runs and the GUI board previews work without Vulkan, but any solve or render needs a GPU adapter.</dd>
+<dt>Studio cannot bind port 7373</dt>
+<dd>Another process is using it: pass <code>--port 8080</code> (or any free port on 127.0.0.1).</dd>
+<dt>Studio says it cannot locate the CLI</dt>
+<dd>Build both binaries into the same directory (<code>cargo build --release -p copperwave-cli --bins</code>) or pass <code>--cli path\to\copperwave.exe</code>; run from the repository root or pass <code>--workspace</code>.</dd>
+<dt>A port is rejected as outside the physical core</dt>
+<dd>Pick a cell inside the board interior, away from CPML and PEC material. Inspect resolved cells with <code>--inspect-only</code>. For vertical ports, use the dielectric layer name and <code>gap_cells: 1</code> if the cell is copper.</dd>
+<dt>ffmpeg is not found</dt>
+<dd>WebM/MP4 encoding is optional; GIF and PNG poster always work. Add ffmpeg to <code>PATH</code>, set <code>FFMPEG</code>, or pass <code>--ffmpeg</code>.</dd>
+<dt>Why does the public MIFA board show |S11| ≈ 0 dB and |S21| ≈ −70 dB?</dt>
+<dd>Ports P1/P2 straddle the unpopulated Pi matching network, so the routed board is an open circuit between them. The run validates import, solve, Touchstone export and GUI flow — it is not an antenna impedance or VNA accuracy measurement. See the <a href="studio.html#public-board">public board report</a>.</dd>
+<dt>How do I regenerate the website demo video?</dt>
+<dd>Start <code>copperwave-gui.exe --port 7373 --no-open</code>, install Python Playwright plus its ffmpeg helper, then run <code>python benchmarks/scripts/record_gui_demo.py</code>. It drives real clicks on the public MIFA board and rewrites <code>site/assets/gui-demo.*</code> and <code>benchmarks/results/gui_demo.json</code>.</dd>
+<dt>How are paper numbers kept in sync?</dt>
+<dd><code>paper/scripts/sync_metrics.py</code> reads every JSON record and site asset size, then emits <code>paper/generated_metrics.tex</code>. <code>--check</code> fails if the manuscript's macros are stale; <code>paper/build.ps1</code> runs it automatically.</dd>
+</dl>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="roadmap" aria-labelledby="roadmap-title">
+<div class="section__head">
+<p class="section__num">08</p>
+<h2 id="roadmap-title">Roadmap &amp; docs</h2>
+</div>
+<div class="section__body">
+<p class="lead"><strong>All eight stages are shipped.</strong> Stage 1 GPU Yee kernel · Stage 2 face-only CPML + lumped ports · Stage 3 KiCad 10/11 import · Stage 4 Touchstone + S-parameters + real openEMS comparison · Stage 5 chunked 2D/3D wave renders · Stage 6 whitepaper · Stage 7 live site + errata · Stage 8 CopperWave Studio GUI + public-third-party-board live test + refreshed paper, docs and site.</p>
+<p class="mt">The next physical step is lab validation with a VNA; until then every S-parameter claim here is simulation or solver self-consistency on known or documented boards.</p>
+<ul class="downloads">
+<li><a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/README.md">README.md</a></li>
+<li><a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/docs/GUI.md">docs/GUI.md</a></li>
+<li><a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/README.md">benchmarks/README.md</a></li>
+<li><a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/examples/public_board/mifa/README.md">MIFA attribution</a></li>
+<li><a href="assets/copperwave.pdf">Whitepaper PDF</a></li>
+</ul>
+</div>
+</section>
+
+<nav class="page-nav wrap" aria-label="More pages">
+<a href="benchmarks.html"><span>Previous</span><strong>Benchmarks</strong><em>All measured tables, openEMS comparison and raw downloads.</em></a>
+<a href="studio.html"><span>Next</span><strong>CopperWave Studio</strong><em>Watch the 28 s live GUI demo and read the public-board report.</em></a>
+</nav>
+</main>
+<footer class="footer wrap">
+<div>
+<p><strong>CopperWave</strong> · MIT / Apache-2.0 · no CUDA, no seat licences.</p>
+<p class="footer__links"><a href="https://github.com/AdaLEX-dev/CopperWave">GitHub</a> · <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/paper/copperwave.tex">Whitepaper source</a> · <a href="assets/copperwave.pdf">Whitepaper PDF</a></p>
+</div>
+<p class="footer__note">Public board: <a href="https://github.com/Blaze-Pascal/EKA-PiF-MIFA">Blaze-Pascal/EKA-PiF-MIFA</a> (MIT) · <a href="studio.html#public-board">test details</a></p>
+</footer>
+</body>
+</html>

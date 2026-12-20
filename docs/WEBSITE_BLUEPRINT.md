@@ -1,158 +1,169 @@
 # CopperWave website blueprint
 
-A stark, zero-framework research-lab site with no JavaScript, no web fonts and no build
-step. Stages 1–6 ship a deployable static page using measured Arc B580/openEMS data, the
-looping wave render and the compiled whitepaper PDF; Stage 7 completes polish, social/favicon
-metadata, validation and deployment scaffolding (go-live itself awaits credentials).
+A printed-lab-notebook research site with no JavaScript, no web fonts and no build
+step. Stage 8 extends the original one-page site into **four zero-JS pages**:
+a compact home page under 20,000 bytes (HTML + CSS), plus `studio.html`,
+`benchmarks.html` and `guide.html` sharing `pages.css`. The site embeds the 28 s
+live GUI demo, the wave-loop clip, the public MIT board field preview, all
+benchmark tables and the compiled whitepaper PDF.
 
 ## 1. File structure
 
 ```text
 site/
-├── index.html                 # single page, semantic HTML5, no inline JS
-├── style.css                  # single stylesheet, custom properties, responsive
-├── favicon.svg                # Stage 7: 265 B square copper/cyan monogram
-├── .nojekyll                  # GitHub Pages branch mode
-├── _headers                   # Cloudflare Pages cache/security headers
-├── robots.txt, sitemap.xml    # crawler + sitemap (live https://adalex-dev.github.io/CopperWave/)
-├── DEPLOYMENT.md              # exact GitHub Pages / Cloudflare Pages runbook
+├── index.html                 # home: hero, stats, Studio demo, field solve, performance, architecture, reproduce (11,647 B)
+├── style.css                  # shared tokens + home styles, minified (8,237 B)
+├── pages.css                  # secondary-page components, shared (5,876 B)
+├── studio.html                # CopperWave Studio tour, demo video, screenshots, public MIFA board report (17,671 B)
+├── benchmarks.html            # full Stage 1/2/4/5/8 tables, openEMS comparison, figures, raw records (22,095 B)
+├── guide.html                 # build/test, GUI, CLI cookbook, port maps, flags, KiCad notes, troubleshooting (25,434 B)
+├── favicon.svg                # 265 B copper/cyan monogram
+├── .nojekyll                  # GitHub Pages branch/static mode
+├── _headers                   # Cloudflare Pages cache/security headers (all pages + pages.css + assets)
+├── robots.txt, sitemap.xml    # crawler rules + 4-page sitemap on https://adalex-dev.github.io/CopperWave/
+├── DEPLOYMENT.md              # exact local validation, GitHub Pages / Cloudflare Pages runbook
 └── assets/
-    ├── ez-slice.png           # Stage 1 mid-plane Ez snapshot (kept as fallback)
-    ├── wave-loop.webm         # Stage 5: looping 2D propagation render (VP9, no audio, 133 KB)
-    ├── wave-loop.mp4          # Stage 5: H.264 fallback for Safari/iOS (175 KB)
-    ├── wave-loop.gif          # Stage 5: pure-Rust fixed-palette fallback (2.06 MB, infinite loop)
-    ├── wave-poster.png        # Stage 5: peak-energy 640x640 PNG poster (302 KB)
-    └── copperwave.pdf         # Stage 6/7: compiled 10-page whitepaper (588,010 B)
+    ├── copperwave.pdf         # Stage 8 paper (12 pages, 864,759 B)
+    ├── wave-loop.webm/.mp4/.gif + wave-poster.png   # Stage 5 wave clip (640x640)
+    ├── ez-slice.png           # Stage 1 fallback slice
+    ├── gui-demo.webm          # Stage 8 live GUI demo, VP9, 1366x900, 25 fps, 28.0 s, no audio (1,062,731 B)
+    ├── gui-demo.mp4           # H.264 yuv420p faststart fallback (1,038,668 B)
+    ├── gui-demo-poster.png    # 1366x900 PNG poster (302,690 B) + OpenGraph/Twitter image
+    ├── gui-library.png        # GUI start screen screenshot (1366x900, 330,207 B)
+    ├── gui-sparam.png         # GUI S-parameter result screenshot (1366x1252, 377,197 B)
+    ├── gui-field.png          # GUI field-preview result screenshot (1366x1105, 372,522 B)
+    ├── public-mifa-field.gif  # Public MIFA board 2D field preview, 16 frames, 480x480 (200,999 B)
+    ├── public-mifa-poster.png # Peak-energy frame poster (217,338 B)
+    ├── microstrip-sparams.png # Paper Fig.: CopperWave vs openEMS microstrip (1254x722)
+    ├── meander-s11.png        # Paper Fig.: CopperWave vs openEMS meander (1254x722)
+    └── render-3d.png          # Paper Fig.: 960x540 3D multi-slice still
 ```
 
 Deployment roots:
 
-- **Cloudflare Pages:** root directory `site/`, build command `(none)`, output directory `/`.
-- **GitHub Pages:** publish the contents of `site/` to the `gh-pages` branch or configure
-  Pages "Deploy from branch: `main` / `/site`". No Jekyll is required; add an empty
-  `site/.nojekyll` if GitHub Pages is used, or use the Actions artifact deployment in the
-  Stage 7 checklist.
+- **GitHub Pages (live):** `.github/workflows/pages.yml` uploads `site/` as the
+  Pages artifact and deploys with `actions/deploy-pages`. Source must be
+  **GitHub Actions**.
+- **Cloudflare Pages (optional):** root `site/`, build command empty, output
+  directory `/`; `site/_headers` supplies security/cache headers.
 
-### Byte budget (hard limit: 20 KB for code)
+### Byte budget (hard limit: 20 KB for home code)
 
-| Asset | Stage 7 now | Budget at Stage 7 |
-|---|---:|---:|
-| `index.html` | 11,111 B | includes favicon/OG/Twitter tags + GIF link |
-| `style.css` | 8,594 B | AA-contrast colors + square video sizing |
-| **HTML + CSS** | **19,705 B** | **< 20,000 B uncompressed (295 B headroom)** |
-| Media/PDF assets | wave clip + 10-page PDF (588,010 B) | loaded separately; not counted in code budget |
+| Asset | Stage 8 now | Rule |
+|---|---:|---|
+| `index.html` | 11,647 B | semantic HTML5, zero JS, minified between tags |
+| `style.css` | 8,237 B | shared tokens, home + shared components, AA contrast |
+| **Home HTML + CSS** | **19,884 B** | **< 20,000 B uncompressed (116 B headroom)** |
+| Secondary pages + `pages.css` | 71,076 B | separate budget; loaded only by `studio/benchmarks/guide.html` |
+| All HTML + CSS | 90,960 B | tracked by `SiteBytes` / `PagesBytes` / `SiteTotalBytes` macros |
+| Media/PDF assets | loaded separately | sizes verified by `sync_metrics.py` and Python tests |
 
-No npm, no framework, no analytics, no cookies, no external requests. Stage 7 verifies
-`index.html` + `style.css` ≤ 20,000 bytes and records the byte counts in the deployment log.
+No npm, no framework, no analytics, no cookies, no external stylesheet/font/image
+requests. `paper/scripts/sync_metrics.py` asserts `SiteBytes` and
+`PagesBytes`; `benchmarks/scripts/test_benchmark_scripts.py` asserts the 20 KB
+home budget and zero `<script>` tags on all four pages.
 
 ## 2. Visual language
 
-- **Mood:** printed lab notebook / technical datasheet, not a SaaS landing page.
-- **Palette:** paper `#f3f0e8`, panel `#eae6dc`, ink `#12120f`, muted `#5f5b52`, rule
-  `#c7c2b4`, copper `#a84a12` (positive field / highlights; AA-contrast tuned),
-  signal cyan `#00637a` (negative field / links), metadata dim `#69645a`.
-- **Type:** system serif display (`Iowan Old Style`/Palatino/Georgia) for headings, system
-  sans for body, monospace for labels, tables and code. No webfont downloads.
-- **Geometry:** sharp corners, 1 px ink rules, numbered sections, 150 px label column,
-  tabular numerals, generous whitespace, one inverted dark code block.
-- **Imagery:** the field slice and later WebM loop use the same copper/amber vs. cyan
-  diverging colormap as the PPM exporter, tying the site directly to the solver output.
-- **Motion:** none in CSS; the only motion is the optional `<video autoplay muted loop
-  playsinline>` added in Stage 5. Respect `prefers-reduced-motion` by keeping the static
-  poster visible via `<picture>`/`poster` where practical.
+- **Mood:** printed technical datasheet with editorial serif headlines; warmer
+  paper gradient, hard offset figure frames, copper/cyan rules and restrained
+  hover lifts on cards.
+- **Palette:** paper `#f3f0e8`, panel `#eae6dc`, ink `#12120f`, muted `#5f5b52`,
+  rule `#c7c2b4`, copper `#a84a12` (positive/hero accent, AA on paper), cyan
+  `#00637a` (links/secondary accent), dim `#69645a`.
+- **Type:** `Palatino Linotype`/Palatino/Georgia serif for display, Inter/Segoe
+  UI/Arial sans for body, `ui-monospace`/Cascadia Mono/Consolas for labels,
+  tables, code. No webfont downloads.
+- **Geometry:** 1,120 px container, 150 px numbered section rail, 1 px ink
+  rules, tabular numerals, 2 px copper focus outlines, skip links, AA contrast.
+- **Imagery/colormap:** solver PPM/GIF/MP4 outputs share the copper/amber vs.
+  cyan diverging colormap; GUI screenshots use the Studio dark palette, framed
+  by the light editorial layout.
+- **Motion:** none in CSS beyond hover shadows; native `<video>` only
+  (`controls`/`autoplay muted loop playsinline`), posters for reduced-motion and
+  slow connections. No JavaScript anywhere on the public site.
 
-## 3. `index.html` section layout (top to bottom)
+## 3. Page layouts
 
-| # | Element / id | Purpose | Stage 1 state | Final (Stage 7) additions |
-|---|---|---|---|---|
-| 0 | Skip link + `<header class="masthead">` | Brand mark, section anchors, GitHub link | Live | Final repo URL |
-| 1 | `<section class="hero">` | Kicker, serif H1 wedge, subtitle, primary/secondary buttons, build-status note | Live | Primary button links to PDF; "View source" retained |
-| 2 | `<section class="stats">` | Four headline numbers: MCells/s, effective GB/s, % of 456 GB/s, VRAM footprint | Live (6,120.2 / 295.3 / 64.8% / 28.65 MiB) | Regenerate from final `benchmarks/results/*.json` |
-| 3 | `#simulation` | `Fig. 1` field visual + three short mechanism blocks + spec `<dl>` | Static `assets/ez-slice.png` | Swap in looping `<video>` with WebM + MP4 + poster and static `<img>` fallback |
-| 4 | `#performance` | Lede methodology, benchmark `<table>` (Stage 1 B580), footnote with traffic model and links | Live | Add openEMS comparison table (`50 Ω microstrip`, `2.4 GHz meander`, speed-up, ΔS) or a compact two-table grid |
-| 5 | `#architecture` | Three `.card` blocks: `copperwave-core`, `copperwave-kicad`, S-parameters/proof | Live; kicad/S-params marked planned | Update status labels as stages ship |
-| 6 | `#roadmap` | Ordered list of Stages 01–07 with status tags | Live | Mark completed stages |
-| 7 | `#reproduce` | Build/run/test commands in an inverted `<pre>` block | Live | Add openEMS + paper build commands if useful |
-| 8 | `<footer class="footer">` | License, repo, whitepaper PDF, contact/citation | Live (whitepaper source link) | Link `assets/copperwave.pdf`, DOI/arXiv if assigned |
+### `index.html` (home, 19,884 B code)
 
-Heading order is strict: one `<h1>`, `<h2>` per numbered section, `<h3>` inside cards and
-prose. Every image has descriptive `alt` text and explicit `width`/`height` to avoid layout
-shift. Anchor ids stay stable so external links do not break.
+| # | Section | Contents |
+|---|---|---|
+| 0 | Masthead | Brand + sticky nav: Studio, Benchmarks, Guide, Paper, GitHub. |
+| 1 | Hero | Kicker, serif H1 "$50,000 seat" wedge, lede, actions (Open Studio, Whitepaper, Benchmarks), build-status note (Stage 8 live). |
+| 2 | Stats band | 6,120 / 3,002 MCells/s, 102× microstrip, 125× meander. |
+| 3 | `#studio` (01) | Feature `<video>` of the 28 s GUI demo (WebM/MP4 + poster) with Fig. 1 caption; three cards: local workbench, public MIT MIFA board (`04479698`, ports P1/P2, open Pi caveat), live fields/exports (93.6 ms capture, 200,999 B GIF). |
+| 4 | `#simulation` (02) | Fig. 2 wave-loop `<video>` + mechanism prose + spec list. |
+| 5 | `#performance` (03) | Methodology lede, 5-row table (Stages 1, 2, 4 microstrip, 4 meander, 8 public MIFA), footnote linking to `benchmarks.html`. |
+| 6 | `#architecture` (04) | Three component cards: core engine, KiCad front-end, CLI + Studio GUI. |
+| 7 | `#reproduce` (05) | Short build/run/public-board/paper commands + link to `guide.html`; test counts 94 Rust / 13 Python. |
+| 8 | Footer | License, GitHub, paper source/PDF, public-board attribution. |
 
-### Stage 5 video block (drop-in shape)
+### `studio.html`
 
-```html
-<figure class="figure">
-  <video autoplay muted loop playsinline poster="assets/wave-poster.png"
-         width="640" height="640" aria-label="Looping 2D Ez wave propagation from a center dipole">
-    <source src="assets/wave-loop.webm" type="video/webm">
-    <source src="assets/wave-loop.mp4" type="video/mp4">
-    <img src="assets/wave-poster.png" width="640" height="640" alt="CPML-absorbed Ez wave rings">
-  </video>
-  <figcaption>...</figcaption>
-</figure>
-```
+- Page hero + "At a glance" side note with property pills.
+- `#demo`: 28 s video (`gui-demo.webm/mp4/poster`), downloads list, five-step
+  "What the demo just did" with real live-run numbers, and the S-parameter /
+  field / library screenshots.
+- `#public-board`: full upstream attribution (repo, file, commit `04479698`,
+  author, MIT), upstream-vs-CopperWave authorship callout, honest as-routed
+  open-circuit interpretation, animated field GIF, spec list, measured results
+  table and links to raw JSON/`.s2p`/logs.
+- `#workbench`: architecture cards, loopback endpoint table, "Run Studio
+  locally" commands and terminal equivalents.
+- Prev/next page navigation cards.
 
-Budget the Stage 5 loop at ≤ 1.5 MB (WebM), ≤ 2.5 MB (MP4), 640×640, 30–60 fps, 6–10 s,
-no audio track. Keep the Stage 1 static image as fallback for reduced-motion/offline cases.
+### `benchmarks.html`
 
-### Stage 7 performance table shape
+- Page hero + "How to read the numbers" methodology note; stats band.
+- `#kernels`: Stage 1/2 table, exact CPML memory table, verified solver checks.
+- `#boards`: microstrip/meander table + openEMS overlay figures + voxel caveat.
+- `#openems`: head-to-head table and protocol footnote.
+- `#renders`: Stage 5 asset table + 3D render figure.
+- `#public`: Stage 8 public MIFA summary, poster figure and table.
+- `#raw`: saved-record index, download links and full reproduce commands.
 
-```html
-<table>
-  <caption>S-parameter &amp; runtime comparison — Arc B580 vs. openEMS (Ryzen 5 5600)</caption>
-  <thead>
-    <tr><th scope="col">Board</th><th scope="col">openEMS 1T</th><th scope="col">CopperWave B580</th><th scope="col">Speed-up</th><th scope="col">RMS ΔS</th></tr>
-  </thead>
-  <tbody><!-- populated from benchmarks/results/*.json, never hand-typed --></tbody>
-</table>
-```
+### `guide.html`
 
-## 4. `style.css` structure
+- Page hero + "In a hurry?" quick start.
+- `#build`, `#gui`, `#cli` (cookbook), `#ports` (`board.json` schema and rules),
+  `#flags` (selected CLI reference), `#kicad` (supported/overfill/limits),
+  `#faq` (troubleshooting definition grid), `#roadmap` (Stages 1–8 shipped + docs
+  download links).
 
-Single file, custom properties at the top, sections in this order:
+Heading order on every page: one `<h1>`, `<h2>` per numbered section, `<h3>`
+inside cards/steps/prose. Every image has `alt` and explicit dimensions; videos
+have poster fallbacks and descriptive `aria-label`s.
 
-1. `:root` design tokens (`--paper`, `--panel`, `--ink`, `--muted`, `--dim`, `--rule`,
-   `--copper`, `--cyan`, `--max`, font stacks).
-2. Reset, base typography, `.wrap` container (`min(1120px, 100% − 48px)`), accessibility
-   focus ring and skip link.
-3. Masthead (`header`, `.brand`, `nav`).
-4. Hero grid (1.55fr / 0.65fr), kicker, `h1`, `.lede`, `.btn` variants, `.note`.
-5. Stats band (4 columns, 1 px rules, tabular numbers).
-6. Section frame (`.section` 150 px label column + body), `.split` two-column layout.
-7. Figure, caption, spec list.
-8. Table wrapper (horizontal scroll on narrow screens), caption, numerals, footnote.
-9. Architecture cards (3 columns, colored top rules, status line).
-10. Roadmap list (number / copy / status).
-11. Code block and footer.
-12. Breakpoints at `900px` (stack hero/sections/cards, 2-column stats) and `560px`
-    (compact masthead, roadmap, table padding), plus a minimal print stylesheet.
+## 4. Responsive + accessibility
 
-Keep class names as they are in Stage 1 so the page can be edited without a build step.
-If the CSS is re-minified, preserve spaces inside `calc()` operators.
+- Breakpoints: `900px` stacks hero, sections, split columns, cards and gallery;
+  `600px` compacts masthead, stats, tables and download links. Secondary pages
+  add `min-width: 0` on grid children so wide tables scroll inside `.table-wrap`
+  and code blocks inside `pre` without page overflow.
+- Verified with Playwright Chromium at 1280, 768 and 390 px across all four
+  pages: zero horizontal overflow, zero console errors, zero failed requests,
+  zero missing `alt` attributes, zero `<script>` tags.
+- Focus visible outlines are 2 px copper; skip link targets `#main`; tables use
+  `<caption>`, `<thead>` and `scope="col"`.
 
-## 5. Cloudflare Pages / GitHub Pages deployment checklist (executed in Stage 7)
+## 5. Deployment checklist (executed)
 
-1. Update the repository URL (`https://github.com/AdaLEX-dev/CopperWave`)
-   in `index.html`, `README.md`, `Cargo.toml` and `paper/copperwave.tex`.
-2. Copy `paper/copperwave.pdf` to `site/assets/copperwave.pdf`; link it from the hero,
-   footer, and README.
-3. Add Stage 5 media to `site/assets/`, replace the static figure with the `<video>` block
-   while retaining the `<img>` fallback, and verify no autoplay audio.
-4. Update all numbers in `index.html` from `benchmarks/results/*.json` (do not hand-type
-   derived values).
-5. Confirm byte budget: `index.html` + `style.css` < 20 KB; media budgets as above.
-6. Check `site/.nojekyll` exists if serving from GitHub Pages branch mode.
-7. Cloudflare Pages: connect the repo → Framework preset **None** → Build command empty →
-   Output directory `site` → Deploy; add custom domain and HTTPS; verify 200 responses for
-   `/`, `/style.css`, `/assets/ez-slice.png`, `/assets/copperwave.pdf`.
-8. GitHub Pages (alternative): repository Settings → Pages → Source **GitHub Actions**;
-   upload `site/` as the Pages artifact (`actions/upload-pages-artifact`) and deploy with
-   `actions/deploy-pages`. Branch mode: push `site/` to `gh-pages`.
-9. Run mobile/desktop Lighthouse or manual checks: no JS, no console errors, all links 200,
-   images have alt text, heading order valid, color contrast AA.
-10. Tag the release (e.g. `v1.0.0`), attach the PDF and benchmark JSON/Markdown, and record
-    the deployed URL + timestamp in `site/DEPLOYMENT.md`. Full copy-paste runbooks for
-Cloudflare Pages (`wrangler pages deploy site` and Git integration), GitHub Pages
-(Actions workflow and branch mode), custom domains/HTTPS, cache purge and post-deploy
-checks live in [`site/DEPLOYMENT.md`](../site/DEPLOYMENT.md).
+1. Rebuild the paper via `powershell -ExecutionPolicy Bypass -File paper/build.ps1`
+   (syncs 301 macros, compiles 12-page PDF, copies to `site/assets/copperwave.pdf`).
+2. Regenerate public-board data/assets via
+   `python benchmarks/scripts/run_public_board.py`; regenerate demo video via
+   `python benchmarks/scripts/record_gui_demo.py`.
+3. Run local checks: `python paper/scripts/sync_metrics.py --check`,
+   `python benchmarks/scripts/test_benchmark_scripts.py`,
+   `cargo test --workspace`, `cargo fmt --all -- --check`,
+   `cargo clippy --workspace --all-targets -- -D warnings`, and
+   `python -m http.server 8787 -d site` + Playwright responsive checks.
+4. Commit and push `main`; `.github/workflows/pages.yml` deploys `site/` to
+   GitHub Pages. Verify the workflow succeeds and every page/asset returns HTTP
+   200 and matches local bytes at `https://adalex-dev.github.io/CopperWave/`.
+5. Optional custom domain (e.g., `copperwave.dev`): configure DNS + GitHub Pages
+   custom domain, enforce HTTPS, then update `robots.txt`, `sitemap.xml` and OG
+   image URLs. Cloudflare Pages remains an optional alternative via
+   `wrangler pages deploy site` (requires Cloudflare authentication; not used
+   for the live host).

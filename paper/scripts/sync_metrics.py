@@ -258,6 +258,8 @@ def build_macros() -> tuple[dict[str, str], dict[str, object]]:
     port_validation = load_json("gpu_port_validation.json")
     convergence = load_json("meander_convergence.json")
     stage5 = load_json("stage5_render.json")
+    public_mifa = load_json("public_board_mifa.json")
+    gui_demo = load_json("gui_demo.json")
 
     add("PeakBandwidthGBs", fmt(stage1["peak_bandwidth_gbs"], 0))
     add("TrafficBytesPerCellStep", f"{stage1['traffic_model_bytes_per_cell_step']:.2f}")
@@ -553,6 +555,87 @@ def build_macros() -> tuple[dict[str, str], dict[str, object]]:
     site_bytes = (SITE / "index.html").stat().st_size + (SITE / "style.css").stat().st_size
     add("SiteBytes", fmt_int(site_bytes))
 
+    # --- Stage 8 public board, Studio demo and secondary site pages --------
+    def checked_size(record: dict) -> int:
+        path = ROOT / record["path"]
+        if not path.exists():
+            raise FileNotFoundError(f"Stage 8 asset is missing: {path}")
+        actual = path.stat().st_size
+        if actual != int(record["bytes"]):
+            raise ValueError(f"{record['path']} is {actual} bytes but the JSON record says {record['bytes']}")
+        return actual
+
+    pm2 = public_mifa["two_port"]
+    pm2t = pm2["timing"]
+    pm2m = pm2["metrics"]
+    pmf = public_mifa["field_preview"]
+    add("PublicMifaOutlineW", fmt(public_mifa["board"]["outline_mm"][0], 1))
+    add("PublicMifaOutlineH", fmt(public_mifa["board"]["outline_mm"][1], 1))
+    add("PublicMifaCellMm", fmt(pm2["config"]["cell_mm"], 3))
+    add("PublicMifaGrid", r"\times".join(str(v) for v in pm2["grid"]["dims"]))
+    add("PublicMifaActiveCells", fmt_int(pm2["grid"]["active_cells"]))
+    add("PublicMifaMemoryMiB", fmt(pm2["device_memory_mib"], 2))
+    add("PublicMifaSteps", fmt_int(pm2["config"]["steps"]))
+    add("PublicMifaExcitations", fmt_int(pm2["config"]["excitations"]))
+    add("PublicMifaTotalSteps", fmt_int(pm2["steps_total"]))
+    add("PublicMifaPoints", fmt_int(pm2["config"]["points"]))
+    add("PublicMifaFreqStartGHz", fmt(pm2["config"]["freq_start_ghz"], 1))
+    add("PublicMifaFreqStopGHz", fmt(pm2["config"]["freq_stop_ghz"], 1))
+    add("PublicMifaWallS", f"{pm2t['wall_s']:.3f}")
+    add("PublicMifaWallMs", fmt(pm2t["wall_s"] * 1e3, 1, thousands=True))
+    add("PublicMifaMCells", fmt(pm2t["mcells_per_sec"], 1))
+    add("PublicMifaGBs", fmt(pm2t["effective_gbs"], 1))
+    add("PublicMifaPct", fmt(pm2t["percent_peak"], 2))
+    add("PublicMifaPassivity", fmt(pm2m["passivity"]["max_column_power"], 4))
+    add("PublicMifaReciprocity", fmt(pm2m["reciprocity"]["max_abs_delta"], 5))
+    add("PublicMifaSOneOneMinDb", fmt(pm2m["s11"]["min_db"], 2))
+    add("PublicMifaSOneOneMaxDb", fmt(pm2m["s11"]["max_db"], 2))
+    add("PublicMifaSTwoOneMaxDb", fmt(pm2m["s21"]["max_db"], 2))
+    add("PublicMifaSTwoOneMinDb", fmt(pm2m["s21"]["min_db"], 2))
+    add("PublicMifaSTwoOneMaxGHz", fmt(pm2m["s21"]["max_frequency_ghz"], 2))
+    add("PublicMifaSTwoOneMinGHz", fmt(pm2m["s21"]["min_frequency_ghz"], 2))
+    add("PublicMifaSTwoOneAtTwoPointFourDb", fmt(pm2m["s21_at_2.4ghz_db"], 2))
+    add(
+        "PublicMifaTouchstoneBytes",
+        fmt_int(checked_size({"path": pm2["touchstone"]["path"], "bytes": pm2["touchstone"]["bytes"]})),
+    )
+    add("PublicMifaFieldCellMm", fmt(pmf["config"]["cell_mm"], 1))
+    add("PublicMifaFieldMargin", fmt_int(pmf["config"]["air_margin_cells"]))
+    add("PublicMifaFieldGrid", r"\times".join(str(v) for v in pmf["grid_dims"]))
+    add("PublicMifaFieldCells", fmt_int(pmf["active_cells"]))
+    add("PublicMifaFieldSteps", fmt_int(pmf["config"]["steps"]))
+    add("PublicMifaFieldFrames", fmt_int(pmf["frames"]))
+    add("PublicMifaFieldFps", fmt_int(pmf["config"]["fps"]))
+    add("PublicMifaFieldClipS", fmt(pmf["config"]["clip_seconds"], 1))
+    add("PublicMifaFieldWidth", fmt_int(pmf["config"]["width"]))
+    add("PublicMifaFieldHeight", fmt_int(pmf["config"]["height"]))
+    add("PublicMifaFieldSliceZ", fmt_int(pmf["config"]["slice_z"]))
+    add("PublicMifaFieldCaptureMs", fmt(pmf["capture_ms"], 1))
+    add("PublicMifaFieldRasterMs", fmt(pmf["raster_ms"], 1))
+    add("PublicMifaFieldStagingMiB", fmt(pmf["staging_mib"], 2))
+    add("PublicMifaFieldGifBytes", fmt_int(checked_size(pmf["assets"]["gif"])))
+    add("PublicMifaFieldPosterBytes", fmt_int(checked_size(pmf["assets"]["poster"])))
+
+    gd = gui_demo["video"]
+    add("GuiDemoSeconds", fmt(gd["webm"]["duration_s"], 1))
+    add("GuiDemoWidth", fmt_int(gd["webm"]["width"]))
+    add("GuiDemoHeight", fmt_int(gd["webm"]["height"]))
+    add("GuiDemoWebmBytes", fmt_int(checked_size(gd["webm"])))
+    add("GuiDemoMpFourBytes", fmt_int(checked_size(gd["mp4"])))
+    add("GuiDemoPosterBytes", fmt_int(checked_size(gd["poster"])))
+    add("GuiDemoSparamShotBytes", fmt_int(checked_size(gui_demo["screenshots"]["gui-sparam"])))
+    add("GuiDemoFieldShotBytes", fmt_int(checked_size(gui_demo["screenshots"]["gui-field"])))
+
+    page_files = ("studio.html", "benchmarks.html", "guide.html", "pages.css")
+    pages_bytes = 0
+    for name in page_files:
+        path = SITE / name
+        if not path.exists():
+            raise FileNotFoundError(f"secondary site page is missing: {path}")
+        pages_bytes += path.stat().st_size
+    add("PagesBytes", fmt_int(pages_bytes))
+    add("SiteTotalBytes", fmt_int(site_bytes + pages_bytes))
+
     # --- Analytic dispersion + memory envelope -----------------------------
     disp_configs = {
         "StageOne": (6.0e9, 1.0e-3, 1.0, 0.95),
@@ -583,6 +666,7 @@ def build_macros() -> tuple[dict[str, str], dict[str, object]]:
     info = {
         "macros": len(macros),
         "site_bytes": site_bytes,
+        "pages_bytes": pages_bytes,
         "gif": gif,
         "webm": webm,
         "mp4": mp4,
@@ -634,7 +718,8 @@ def main() -> int:
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(content, encoding="utf-8", newline="\n")
     print(
-        f"wrote {output} ({info['macros']} macros); site HTML+CSS = {info['site_bytes']} bytes; "
+        f"wrote {output} ({info['macros']} macros); site index HTML+CSS = {info['site_bytes']} bytes, "
+        f"secondary pages = {info['pages_bytes']} bytes; "
         f"assets GIF={info['gif']} B WebM={info['webm']} B MP4={info['mp4']} B poster={info['poster']} B"
     )
     return 0

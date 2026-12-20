@@ -7,7 +7,19 @@
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/studio.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/benchmarks.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/guide.html
+  Cache-Control: public, max-age=0, must-revalidate
+
 /style.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/pages.css
   Cache-Control: public, max-age=0, must-revalidate
 
 /favicon.svg

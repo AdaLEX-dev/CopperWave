@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CopperWave Studio — local GPU FDTD workbench for KiCad boards</title>
+<meta name="description" content="CopperWave Studio is a local browser workbench that runs the real GPU FDTD solver on KiCad boards: live S-parameter sweeps, field previews, Touchstone and GIF exports.">
+<meta name="theme-color" content="#f3f0e8">
+<meta property="og:title" content="CopperWave Studio — from KiCad board to live fields and S-parameters">
+<meta property="og:description" content="28 s live demo on a public MIT-licensed KiCad board: real Arc B580 GPU sweep, parsed Touchstone, 2D field preview.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://adalex-dev.github.io/CopperWave/assets/gui-demo-poster.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead wrap">
+<a class="brand" href="index.html" aria-label="CopperWave home"><span class="brand__mark" aria-hidden="true"></span>CopperWave</a>
+<nav aria-label="Primary">
+<a href="studio.html" aria-current="page">Studio</a>
+<a href="benchmarks.html">Benchmarks</a>
+<a href="guide.html">Guide</a>
+<a href="assets/copperwave.pdf">Paper</a>
+<a href="https://github.com/AdaLEX-dev/CopperWave">GitHub ↗</a>
+</nav>
+</header>
+<main id="main">
+<section class="page-hero wrap" aria-labelledby="studio-h1">
+<div>
+<p class="eyebrow"><a href="index.html">CopperWave</a> / Studio</p>
+<h1 id="studio-h1">KiCad board in. Live fields and S-parameters out.</h1>
+<p class="lede">CopperWave Studio is a local workbench for the solver — a real GUI, not a CLI screenshot. Pick a board, edit its test ports, press Run, and watch the actual <code>copperwave</code> GPU job stream its log, metrics, Touchstone export and field renders.</p>
+<div class="pill-row" aria-label="Studio properties">
+<span>127.0.0.1 only</span><span>Zero extra Rust deps</span><span>Real CLI child jobs</span><span>Embedded HTML/CSS/JS</span><span>No network calls</span>
+</div>
+</div>
+<aside class="page-side">
+<strong>At a glance</strong>
+<p>One binary, <code>copperwave-gui</code>, serves an embedded single-page workbench from loopback and launches the sibling <code>copperwave</code> executable for every run.</p>
+<p>Built-ins: two CopperWave benchmarks plus the unmodified public MIT board <a href="#public-board">Blaze-Pascal/EKA-PiF-MIFA</a>. Any local <code>.kicad_pcb</code> can be opened from the sidebar.</p>
+</aside>
+</section>
+
+<section class="section wrap pad-top" id="demo" aria-labelledby="demo-title">
+<div class="section__head">
+<p class="section__num">01</p>
+<h2 id="demo-title">Live demo</h2>
+</div>
+<div class="section__body">
+<p class="lead"><strong>A 28-second screen recording of the real GUI.</strong> Every number shown in the video was produced live on the Intel Arc B580 by the release solver during recording; the only added visuals are a pointer highlight and caption bar.</p>
+<figure class="figure figure--page mt">
+<video class="demo-video" controls autoplay muted loop playsinline poster="assets/gui-demo-poster.png" width="1366" height="900" aria-label="28-second live recording of CopperWave Studio running a GPU S-parameter sweep and 2D field preview on the public MIT MIFA board">
+<source src="assets/gui-demo.webm" type="video/webm">
+<source src="assets/gui-demo.mp4" type="video/mp4">
+<img src="assets/gui-demo-poster.png" width="1366" height="900" alt="CopperWave Studio showing the live S-parameter result for the public MIFA board on an Intel Arc B580.">
+</video>
+<figcaption><span class="mono-label">Fig. 1</span> CopperWave Studio recorded with Playwright (Edge, 1366×900, 25 fps, no audio). The public MIFA board is loaded, a two-port 1.5–3.5 GHz sweep runs in 3.25 s, the solver log is inspected, then a 16-frame 2D <em>E<sub>z</sub></em> preview is rendered and played back as a looping GIF.</figcaption>
+</figure>
+<ul class="downloads">
+<li><a href="assets/gui-demo.webm">WebM <small>VP9 · 1.06 MB</small></a></li>
+<li><a href="assets/gui-demo.mp4">MP4 <small>H.264 · 1.04 MB</small></a></li>
+<li><a href="assets/gui-demo-poster.png">Poster <small>1366×900 PNG · 303 KB</small></a></li>
+<li><a href="assets/gui-sparam.png">S-param screenshot <small>1366×1252 PNG</small></a></li>
+<li><a href="assets/gui-field.png">Field screenshot <small>1366×1105 PNG</small></a></li>
+</ul>
+
+<h3 class="mt">What the demo just did</h3>
+<ol class="steps mt-s">
+<li><b>01</b><div><h3>Loaded three boards and voxel previews</h3><p>At startup Studio parses and voxelizes each built-in <code>.kicad_pcb</code>, returns F.Cu material previews and fills the board facts: the MIFA board is 49.7 × 49.3 mm, 2 copper layers, 3.19 % PEC fill, 426 × 423 × 43 preview cells at 0.125 mm.</p></div></li>
+<li><b>02</b><div><h3>Selected the public MIFA board and inspected its ports</h3><p>Ports P1 (107.2, 82.0) mm and P2 (107.2, 76.0) mm sit on <code>dielectric 1</code>, oriented <code>+z</code>, 50 Ω. The table is editable; adding or removing a port rewrites the generated <code>board.json</code> for the job.</p></div></li>
+<li><b>03</b><div><h3>Ran a live two-port S-parameter sweep</h3><p>800 steps × 2 excitations on 7,748,514 cells (264.30 MiB device memory): <strong>3.25 s</strong> GPU wall time, <strong>3,814.1 MCells/s</strong>, <strong>184.0 GB/s</strong> effective (40.36 % of 456 GB/s), passivity <strong>PASS 0.9998</strong>, reciprocity <strong>PASS 0.00000</strong>. The job wrote <code>result.s2p</code> (3,775 B), an Ez slice and a voxel slice.</p></div></li>
+<li><b>04</b><div><h3>Switched to Field preview and rendered on the GPU</h3><p>A 1.0 mm cell, 130 × 130 × 84 grid, 200 steps, 16 frames at 10 fps (480 × 480, slice <em>z</em> = 30, soft dipole at cell 65,65,46). Chunked ping-pong readback took <strong>93.55 ms</strong> (105.32 MiB staged), CPU rasterization <strong>198.46 ms</strong>, producing a 200,999-byte looping GIF and a 217,338-byte PNG poster.</p></div></li>
+<li><b>05</b><div><h3>Kept every artifact downloadable</h3><p>Each job directory under <code>artifacts/gui/jobs/</code> exposes its Touchstone file, PNG slices, port map, full log, GIF and poster over loopback endpoints.</p></div></li>
+</ol>
+
+<h3 class="mt">Screenshots</h3>
+<div class="gallery">
+<figure>
+<img src="assets/gui-sparam.png" width="1366" height="1252" alt="CopperWave Studio after the live MIFA sweep: passivity PASS 0.9998, reciprocity PASS 0.00000, 3,814 MCells/s, an |S11| / |S21| chart and exported files.">
+<figcaption><span class="mono-label">Fig. 2</span> Live S-parameter result. The chart is drawn as inline SVG from the parsed Touchstone export; cards show parsed summary metrics and the log is syntax-coloured by line type.</figcaption>
+</figure>
+<figure>
+<img src="assets/gui-field.png" width="1366" height="1105" alt="CopperWave Studio field preview result: a looping copper and cyan 2D Ez ring above the imported MIFA board with 16 frames and capture timing cards.">
+<figcaption><span class="mono-label">Fig. 3</span> Live field preview. The GIF is played directly from the job artifact endpoint; metric cards show grid, frames, GPU capture, CPU raster, staging copy and GIF size.</figcaption>
+</figure>
+</div>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="public-board" aria-labelledby="board-title">
+<div class="section__head">
+<p class="section__num">02</p>
+<h2 id="board-title">Public board test</h2>
+</div>
+<div class="section__body">
+<p class="lead"><strong>Not a CopperWave-designed benchmark.</strong> The board is <a href="https://github.com/Blaze-Pascal/EKA-PiF-MIFA">Blaze-Pascal/EKA-PiF-MIFA</a>, copied unmodified from <code>KiCad/AntTest.kicad_pcb</code> at pinned commit <code>044796988d56a6edeaae07ec8f89c4150ba93d83</code>, by Blazej Chodorowski under the MIT license.</p>
+<div class="callout">
+<h3>What is upstream and what CopperWave added</h3>
+<p>The KiCad geometry, footprint choices and README are upstream work (MIT; see <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/examples/public_board/mifa/LICENSE">LICENSE</a> and <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/examples/public_board/mifa/README.md">attribution notes</a>). Only <code>board.json</code> — the two test-port coordinates and GUI defaults — is CopperWave-authored test metadata.</p>
+<p>The upstream project documents a 2.4 GHz meandered inverted-F antenna with a grounded coplanar feed, an unpopulated Pi matching network and a manufactured prototype whose feed was accidentally left open. CopperWave's test ports P1/P2 straddle that unpopulated Pi network on the routed CAD board, so the as-routed sweep is an <strong>open-circuit continuity check</strong>: near-total reflection and very high isolation are the expected physical result, not an antenna impedance measurement.</p>
+</div>
+<div class="split mt">
+<figure class="figure">
+<img src="assets/public-mifa-field.gif" width="480" height="480" alt="Looping 2D Ez field preview above the public MIFA board: copper and cyan wave rings expand around the board in the slice at z = 30.">
+<figcaption><span class="mono-label">Fig. 4</span> Soft-dipole 2D <em>E<sub>z</sub></em> preview above the imported public board (1 mm cells, 130 × 130 × 84 grid, slice <em>z</em> = 30, 16 frames at 10 fps, 480 × 480). <a href="assets/public-mifa-poster.png">PNG poster</a> · <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/public_board_mifa_render.log">render log</a>.</figcaption>
+</figure>
+<div class="prose">
+<h3>Two-port as-routed continuity check</h3>
+<p>Cell 0.125 mm, CPML 10 cells, 4 air cells, 800 steps × 2 excitations, 21 points from 1.5 to 3.5 GHz, 50 Ω ports on <code>dielectric 1</code>, <code>+z</code>. The stackup defaults to 1.6 mm FR-4 because the upstream board has no explicit KiCad stackup block; the two 35 µm copper layers snap to one 0.125 mm z-cell each.</p>
+<p>Results: |S11| = 0.00 dB across the band, |S21| from −70.38 dB at 1.50 GHz to −76.22 dB at 3.50 GHz, passivity PASS (max column power 0.9998) and reciprocity PASS (max |S21−S12| = 0.00000). Wall time 3.25 s, throughput 3,814.1 MCells/s, 264.30 MiB device memory.</p>
+<p>This is a live tool run on third-party geometry, not a VNA or HFSS accuracy claim. Raw files on GitHub: <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/public_board_mifa.json">JSON record</a>, <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/public_board_mifa.s2p">Touchstone .s2p</a>, <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/benchmarks/results/public_board_mifa_2port.log">sweep log</a>, <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/examples/public_board/mifa/board.json">port map</a>.</p>
+<dl class="spec">
+<div><dt>Upstream</dt><dd>Blaze-Pascal/EKA-PiF-MIFA · MIT</dd></div>
+<div><dt>File</dt><dd>KiCad/AntTest.kicad_pcb @ 04479698</dd></div>
+<div><dt>Board</dt><dd>49.7 × 49.3 mm · 2 layers · 1.6 mm FR-4</dd></div>
+<div><dt>Grid</dt><dd>426 × 423 × 43 = 7,748,514 cells · 264.30 MiB</dd></div>
+<div><dt>Ports</dt><dd>P1 (107.2, 82.0) · P2 (107.2, 76.0) mm · +z · 50 Ω</dd></div>
+</dl>
+</div>
+</div>
+<div class="table-wrap mt">
+<table class="data">
+<caption>Public MIFA board — measured live results (Arc B580, Vulkan 101.9261)</caption>
+<thead><tr><th scope="col">Quantity</th><th scope="col">Two-port sweep</th><th scope="col">Field preview</th></tr></thead>
+<tbody>
+<tr><td>Grid / active cells</td><td>426 × 423 × 43 · 7,748,514</td><td>130 × 130 × 84 · 1,419,600</td></tr>
+<tr><td>Cell / steps / excitations</td><td>0.125 mm · 800 · 2</td><td>1.0 mm · 200 · 1 dipole</td></tr>
+<tr><td>GPU timing</td><td>3.2505 s wall · 3,814.1 MCells/s</td><td>93.55 ms capture · 198.46 ms raster</td></tr>
+<tr><td>Effective bandwidth / memory</td><td>184.0 GB/s (40.36 %) · 264.30 MiB</td><td>105.32 MiB staged readback</td></tr>
+<tr><td>Key output</td><td>|S11| 0.00 dB · |S21| −70.38 to −76.22 dB</td><td>16 frames · 200,999 B GIF · 217,338 B PNG</td></tr>
+<tr><td>Checks</td><td>passivity PASS 0.9998 · reciprocity PASS 0.00000</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="section wrap pad-top" id="workbench" aria-labelledby="workbench-title">
+<div class="section__head">
+<p class="section__num">03</p>
+<h2 id="workbench-title">Inside the workbench</h2>
+</div>
+<div class="section__body">
+<p class="lead">Studio stays small on purpose: one Rust binary, an embedded vanilla HTML/CSS/JS front end, and the existing release CLI doing every physics run.</p>
+<figure class="figure figure--page mt">
+<img src="assets/gui-library.png" width="1366" height="900" alt="CopperWave Studio start screen showing the three built-in boards, the 50-ohm microstrip preview, editable test ports, run settings and an empty result panel.">
+<figcaption><span class="mono-label">Fig. 5</span> The default view: three built-in boards (two CopperWave benchmarks and the public MIT MIFA board), voxel preview, editable port table, mode switch (S-parameters / Field preview), result area and live solver log.</figcaption>
+</figure>
+<div class="cards">
+<article class="card">
+<p class="mono-label">Server · src/bin/copperwave-gui.rs</p>
+<h3>Loopback HTTP, zero new crates</h3>
+<p>A <code>std::net::TcpListener</code> on <code>127.0.0.1</code> (default port 7373) with one thread per connection. Uses only the CLI's existing <code>serde_json</code> and <code>png</code> dependencies; opens the system browser unless <code>--no-open</code> is passed.</p>
+</article>
+<article class="card">
+<p class="mono-label">Front end · src/gui/</p>
+<h3>Embedded single-page UI</h3>
+<p><code>index.html</code>, <code>style.css</code> and <code>app.js</code> are compiled into the binary with <code>include_str!</code>. Vanilla JavaScript polls job state, renders parsed metrics, draws the |S11| / |S21| chart as inline SVG and plays GIF artifacts.</p>
+</article>
+<article class="card">
+<p class="mono-label">Jobs · copperwave.exe</p>
+<h3>Real solver, streamed live</h3>
+<p>Each run writes <code>artifacts/gui/jobs/jobNNNN/</code>, spawns <code>copperwave</code> with the selected flags and streams stdout/stderr into the log panel. On exit, Studio parses summary lines, Touchstone RI data, P6 PPM slices (converted to PNG) and renders.</p>
+</article>
+</div>
+<div class="table-wrap mt">
+<table class="ref">
+<caption>Local HTTP endpoints (JSON over 127.0.0.1)</caption>
+<thead><tr><th scope="col">Route</th><th scope="col">Method</th><th scope="col">Purpose</th></tr></thead>
+<tbody>
+<tr><td>/api/boards</td><td>GET</td><td>Board metadata, voxel previews, ports and defaults for the built-in library.</td></tr>
+<tr><td>/api/boards/open</td><td>POST</td><td>Open a local <code>.kicad_pcb</code> path, voxelize it and add it to the library.</td></tr>
+<tr><td>/api/boards/&lt;id&gt;/preview.png</td><td>GET</td><td>F.Cu material-slice preview rendered from the voxelizer's PPM output.</td></tr>
+<tr><td>/api/jobs</td><td>POST</td><td>Start a live <code>sparam</code> or <code>field</code> job with the form's parameters and ports.</td></tr>
+<tr><td>/api/jobs/&lt;id&gt;</td><td>GET</td><td>Status, elapsed time, streamed log lines, parsed summary, S-parameters or field URLs.</td></tr>
+<tr><td>/api/jobs/&lt;id&gt;/file/&lt;name&gt;</td><td>GET</td><td>Download an artifact produced by the job (Touchstone, PNG, GIF, port map, log).</td></tr>
+</tbody>
+</table>
+</div>
+<h3 class="mt">Run Studio locally</h3>
+<pre class="mt-s"><code><span class="dim"># build both binaries (CLI + GUI)</span>
+cargo build --release -p copperwave-cli --bins
+<span class="dim"># start Studio from the repository root; opens http://127.0.0.1:7373/</span>
+.\target\release\copperwave-gui.exe
+<span class="dim"># useful flags</span>
+.\target\release\copperwave-gui.exe --port 8080 --no-open --workspace F:\CopperWave
+.\target\release\copperwave-gui.exe --cli F:\CopperWave\target\release\copperwave.exe</code></pre>
+<div class="callout callout--cyan">
+<h3>Same runs from the terminal</h3>
+<p>The demo's two jobs map one-to-one onto CLI invocations (see <a href="guide.html">Guide</a>). The public-board script runs both, saves logs, Touchstone, GIF and poster, and regenerates <code>benchmarks/results/public_board_mifa.json</code>:</p>
+<pre class="mt-s"><code>python benchmarks/scripts/run_public_board.py</code></pre>
+</div>
+</div>
+</section>
+
+<nav class="page-nav wrap" aria-label="More pages">
+<a href="index.html"><span>Back to overview</span><strong>CopperWave</strong><em>Headline results, Studio demo, field solve and performance.</em></a>
+<a href="benchmarks.html"><span>Next</span><strong>Benchmarks</strong><em>Every measured table, openEMS comparison, public-board data and raw downloads.</em></a>
+</nav>
+</main>
+<footer class="footer wrap">
+<div>
+<p><strong>CopperWave</strong> · MIT / Apache-2.0 · no CUDA, no seat licences.</p>
+<p class="footer__links"><a href="https://github.com/AdaLEX-dev/CopperWave">GitHub</a> · <a href="https://github.com/AdaLEX-dev/CopperWave/blob/main/paper/copperwave.tex">Whitepaper source</a> · <a href="assets/copperwave.pdf">Whitepaper PDF</a></p>
+</div>
+<p class="footer__note">Public board: <a href="https://github.com/Blaze-Pascal/EKA-PiF-MIFA">Blaze-Pascal/EKA-PiF-MIFA</a> (MIT) · <a href="studio.html#public-board">test details</a></p>
+</footer>
+</body>
+</html>

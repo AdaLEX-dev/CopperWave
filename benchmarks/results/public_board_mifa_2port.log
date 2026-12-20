@@ -1,0 +1,44 @@
+CopperWave v0.1.0 - Stage 4 multi-port S-parameter simulation
+Adapter            : Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]
+Boundary           : CPML 10 cells/face (m=3, R0=1.0e-8, kappa_max=5.0, alpha_max=0.050 S/m) | 24 face-only psi slabs, 66.13 MiB psi + 3.0 KiB LUT
+Board              : F:\CopperWave-master\examples\public_board\mifa\AntTest.kicad_pcb
+Board outline      : KiCad mm x=[77.150, 126.850], y=[64.500, 113.800], 1 loop(s), stackup=default
+Voxelization       : cell=0.125 mm, air=4 cells, CPML-margin=10 cells, board offset=(14, 14, 14), span=(398, 395, 15), grid=426x423x43, padded=448x425x45, copper fill=3.19%
+Stackup layers     : F.Cu[28..29] copper 0.035mm/1z | dielectric 1[15..28] FR-4 1.600mm/13z eps_r=4.40 | B.Cu[14..15] copper 0.035mm/1z
+Voxel counts       : vacuum=5503739 FR-4=1997554 PEC=247221 total=7748514
+Warnings           : 2
+  ! no usable (setup (stackup ...)) found; using default 1.600 mm total FR-4 (1.600 mm per gap) and 0.035 mm copper layers
+  ! 2 copper layer(s) are thinner than cell size 0.125 mm; each snapped to 1 z cell (conservative overfill)
+Material slice     : z=28 (F.Cu), 426x423, 540609 B -> F:\CopperWave-master\artifacts\public_board\mifa\canonical\voxel_slice.ppm [vacuum=87592 FR-4=0 PEC=92606]
+Port map           : 2 port(s), 0 gap cell(s) cleared to non-copper port material
+  P1               : cell=(254, 268, 27), orient=+z, Z0=50.0 ohm, layer=dielectric 1, kicad=(107.200, 82.000) mm
+  P2               : cell=(254, 316, 27), orient=+z, Z0=50.0 ohm, layer=dielectric 1, kicad=(107.200, 76.000) mm
+Grid               : 426 x 423 x 43 = 7748514 active cells
+Padded layout      : 448 x 425 x 45 = 8568000 cells/field (+10.6% padding), row stride 1792 B, interior offset 32 B
+Device memory      : 264.30 MiB total = 6 x 32.68 MiB FP32 fields + 1891.7 KiB packed 2-bit materials + 204.0 KiB params (816 slots x 256 B) + 66.13 MiB face-only CPML psi + 3.0 KiB CPML LUT + 12.8 KiB port V/I + 0.5 KiB port table
+Discretization     : dx = 0.125 mm, dt = 0.2287 ps, CFL S = 0.950, ce_base = 206.630, ch = 0.001456
+Excitation         : Gaussian-modulated Thevenin pulse, f0 = 2.400 GHz, tau = 80.0 steps, t0 = 240.0 steps, Vs amplitude = 1.000 V
+Excitation FFT     : 2048-point FFT, peak = 12.440 GHz, -3 dB band = [6.405, 19.216] GHz, DC/peak = -83.2 dB
+Warm-up            : 16 steps in 20.848 ms per excitation run (excluded from timing, zero source)
+Excitations        : 2 run(s) over 2 port(s), 800 timed steps each
+  P1 excited : 1648.078 ms, 3761.24 MCells/s, peak |V| = 1.1643e-1 V, peak |I| = 2.7785e-4 A
+  P2 excited : 1602.434 ms, 3868.37 MCells/s, peak |V| = 1.1642e-1 V, peak |I| = 2.7780e-4 A
+
+Benchmark          : 2 excitation(s) x 800 timesteps = 1600 steps, 12397622400 cell-updates
+Wall-clock time    : 3.250512 s (3250.512 ms total timed GPU time across 2 excitation run(s))
+Throughput         : 3814.05 MCells/s
+Effective traffic  : 48.25 B/cell/step (6 FP32 fields read+written, 2-bit material) = 598.185 GB
+Effective bandwidth: 184.03 GB/s (40.36% of 456 GB/s Arc B580 peak)
+
+S-parameters       : 2-port, 21 points, 1.500-3.500 GHz, Z0 = 50.0 ohm, valid columns 42/42, low-energy columns 0
+S11 |dB|            : min = -0.00 at 1.500 GHz, max = -0.00 at 2.800 GHz (21 valid points)
+S21 |dB|            : min = -76.22 at 3.500 GHz, max = -70.38 at 1.500 GHz (21 valid points)
+S12 |dB|            : min = -76.22 at 3.500 GHz, max = -70.38 at 1.500 GHz (21 valid points)
+S22 |dB|            : min = -0.00 at 1.500 GHz, max = -0.00 at 3.500 GHz (21 valid points)
+Return-loss dip    : S11 = -0.00 dB at 1.500 GHz
+Passivity          : PASS (max column power = 0.9998 at 2.800 GHz on port 1; tolerance 0.020)
+Reciprocity        : PASS (max |S21-S12| = 0.00000 at 1.500 GHz, RMS = 0.00000, samples 21; tolerance 0.050)
+Touchstone         : F:\CopperWave-master\benchmarks\results\public_board_mifa.s2p (RI Touchstone v1.1 2-port s2p, 3775 bytes)
+
+Mid-plane Ez slice : k = 21, 426 x 423, min = -2.44332e-1, max = 6.45715e-1, max|Ez| = 6.45715e-1, RMS = 3.56718e-2
+Wrote              : F:\CopperWave-master\artifacts\public_board\mifa\canonical\ez_slice.ppm (P6 binary PPM, 540609 bytes)

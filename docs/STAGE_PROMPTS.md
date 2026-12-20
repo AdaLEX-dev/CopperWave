@@ -1,9 +1,14 @@
-# CopperWave follow-up prompt chain (Stages 2–7)
+# CopperWave follow-up prompt chain (Stages 2-8)
 
 Feed these prompts back one at a time. Each is self-contained: it restates the project,
 the relevant Stage 1 baseline, the exact deliverables, constraints and acceptance checks.
 Working directory: `F:\CopperWave-master`. Target machine: Intel Arc B580 (12 GB, 456 GB/s,
 Vulkan), AMD Ryzen 5 5600, 16 GB RAM, Windows 11.
+
+> **Current state (Stage 8 complete):** see the **Stage 8** prompt/handoff at the end of
+> this file for the final GUI, public-board, demo-video, website, paper and test state.
+> Earlier "PROJECT STATE" blocks inside the Stage 2-7 prompts are historical snapshots of
+> the stage at which each prompt was written.
 
 ---
 
@@ -642,4 +647,78 @@ STAGE 7 DELIVERABLES:
    validation evidence (link checks, byte checks, test results, optional screenshots/
    Lighthouse), deployment status (deployed URL vs. blocked on credentials), and remaining
    manual checklist. Do not leave any placeholder links or fake metrics.
+```
+
+---
+
+## Stage 8 - CopperWave Studio GUI, public-board live test, demo video, docs and site refresh
+
+```text
+You are a senior Rust + graphics/UI engineer and technical writer continuing CopperWave,
+the open-source, vendor-agnostic GPU 3D FDTD simulator for KiCad PCBs in pure Rust + WGSL
+on wgpu 31 (Vulkan), working in F:\CopperWave-master on Windows 11 (Intel Arc B580 12 GB,
+Vulkan 101.9261, Ryzen 5 5600, 16 GB RAM). Stage 7 is complete and live on GitHub Pages
+(https://adalex-dev.github.io/CopperWave/, repo https://github.com/AdaLEX-dev/CopperWave,
+branch main). Do the work now and finish with verified local data, pushed commits and a
+successful live deployment.
+
+USER REQUEST: "We should make the website prettier, and longer. Demo video of us using a
+tool on a public, not by us board and live testing it. We should have a GUI, not just a
+CLI tool. Document, push, update the paper if necessary, the site, everything."
+
+DELIVERABLES
+1. Local GUI: add `copperwave-gui` binary (bin target in copperwave-cli) that embeds a
+   vanilla HTML/CSS/JS single-page workbench (`src/gui/`), serves it on 127.0.0.1:7373
+   with std::net::TcpListener, and spawns the real release `copperwave` executable for
+   S-parameter sweeps and 2D field previews. Zero new Rust crates (reuse serde_json + png),
+   loopback only, live log streaming, Touchstone RI parsing, inline SVG |S11|/|S21| chart,
+   P6 PPM -> PNG conversion, GIF/poster playback, artifact downloads under
+   artifacts/gui/jobs/. Flags: --port, --no-open, --workspace, --cli. Built-in library:
+   both benchmark boards + a public third-party board. Unit tests for parsers/board loading.
+2. CLI fixes for the public board: place thick-substrate vertical ports on the top-adjacent
+   cell beneath F.Cu (layer.z_end.saturating_sub(1)); add `--source-cell X,Y,Z` for soft
+   dipoles in board-mode renders (validated: dipole only, interior grid).
+3. Public board (must be third-party, properly licensed, documented): use
+   Blaze-Pascal/EKA-PiF-MIFA (MIT, author Blazej Chodorowski, file KiCad/AntTest.kicad_pcb,
+   pinned commit 044796988d56a6edeaae07ec8f89c4150ba93d83). Copy board + upstream LICENSE
+   and README unmodified into examples/public_board/mifa/; add CopperWave-authored
+   board.json with ports P1 (107.2, 82.0) mm and P2 (107.2, 76.0) mm on dielectric 1,
+   +z, 50 ohm, sweep 1.5-3.5 GHz / 21 pts, cell 0.125 mm, 800 steps x 2, and GUI field
+   defaults (1 mm cell, 30 air cells, 10 CPML, 200 steps, 4 GHz, tau 20, dipole at
+   65,65,46, slice z=30, 480x480, 10 fps, 1.6 s). Be explicit that the unpopulated Pi
+   matching network makes the as-routed 2-port sweep an open-circuit continuity check,
+   not an antenna impedance or VNA/HFSS accuracy claim.
+4. Scripts + records: benchmarks/scripts/run_public_board.py runs both canonical jobs on
+   the release binary and writes benchmarks/results/public_board_mifa.{json,s2p}, logs
+   and site/assets/public-mifa-{field.gif,poster.png}; benchmarks/scripts/record_gui_demo.py
+   records a real 28 s Playwright/Edge screen capture of the live GUI (pointer highlight +
+   captions are visual aids only; launch the browser with --disable-gpu so compositing
+   does not slow the Vulkan solver), transcodes WebM/MP4 + poster with ffmpeg, saves
+   full-page screenshots and writes benchmarks/results/gui_demo.json. Extend
+   test_benchmark_scripts.py with render-log/record/site invariants (13 tests total).
+5. Paper: extend sync_metrics.py with Stage 8/Site macros (letters-only names; 301 macros
+   total) and add a Stage 8 section + two-panel Studio figure + abstract/contributions/
+   discussion/conclusion/reproducibility/acknowledgment updates to paper/copperwave.tex.
+   Rebuild via paper/build.ps1 (Tectonic) and copy to site/assets/copperwave.pdf. Keep
+   zero undefined references, zero overfull boxes, zero TBD; current result is 12 pages,
+   864,759 B, 301 macros.
+6. Website (prettier, longer, still zero JS): redesign home `site/index.html` +
+   `site/style.css` under 20,000 bytes total (current 19,884 B: 11,647 + 8,237) with the
+   embedded 28 s Studio demo video, wave clip, five-row performance table, component cards
+   and reproduce block. Add `site/studio.html`, `site/benchmarks.html`, `site/guide.html`
+   sharing `site/pages.css` (71,076 B total), embed screenshots/public field GIF/figures,
+   update `sitemap.xml` and `_headers`, verify 1280/768/390 px zero overflow, zero console
+   errors, all local links/assets 200, one h1 per page, zero <script> tags.
+7. Docs: docs/GUI.md, updated README.md, benchmarks/README.md, docs/WEBSITE_BLUEPRINT.md,
+   site/DEPLOYMENT.md, examples/public_board/mifa/README.md and this Stage 8 section.
+8. Verification, commit, push, deploy: run cargo fmt --all -- --check, cargo clippy
+   --workspace --all-targets -- -D warnings, cargo test --workspace (94 pass),
+   python benchmarks/scripts/test_benchmark_scripts.py (13 pass), py_compile on all
+   scripts, sync_metrics.py --check, paper/build.ps1, local HTTP/Playwright checks; commit
+   and push to main; wait for the GitHub Pages workflow to succeed; verify every live page
+   and asset returns HTTP 200 and is byte-identical to local. Do not invent URLs, metrics
+   or licenses. Wrangler/Cloudflare remains unauthenticated; GitHub Pages is the live host.
+
+FINAL ANSWER: files changed, GUI/public-board metrics, demo asset sizes, paper page/byte
+count, site byte totals, test counts, commit hash, live URLs and verification evidence.
 ```

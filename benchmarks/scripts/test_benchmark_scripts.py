@@ -13,6 +13,7 @@ from pathlib import Path
 import generate_openems
 import run_openems
 import run_board_bench
+import run_public_board
 from compare_sparams import compare_data, process_board
 from sparam_io import (
     TouchstoneData,
@@ -184,6 +185,76 @@ class CliParserTests(unittest.TestCase):
         self.assertEqual(memory["cpml_psi_bytes"], 8 * 1 * (16 + 16 + 16) * 4)
         self.assertEqual(memory["port_table_bytes"], 528)
         self.assertGreater(memory["total_device_bytes"], 0)
+
+
+class Stage8PublicBoardTests(unittest.TestCase):
+    def test_render_log_parser(self) -> None:
+        log = (ROOT / "benchmarks" / "results" / "public_board_mifa_render.log").read_text(encoding="utf-8")
+        parsed = run_public_board.parse_render_log(log)
+        self.assertEqual(parsed["grid_dims"], [130, 130, 84])
+        self.assertEqual(parsed["active_cells"], 1_419_600)
+        self.assertEqual(parsed["frames"], 16)
+        self.assertEqual(parsed["fps"], 10.0)
+        self.assertAlmostEqual(parsed["clip_seconds"], 1.6, places=6)
+        self.assertEqual(parsed["view"]["slice_z"], 30)
+        self.assertEqual(parsed["gif_bytes_reported"], 200_999)
+        self.assertEqual(parsed["poster_bytes_reported"], 217_338)
+        self.assertEqual(parsed["poster_width"], 480)
+        self.assertAlmostEqual(parsed["global_reference"], 2.3166e-4, places=9)
+        self.assertEqual(len(parsed["warnings"]), 5)
+
+    def test_public_board_record_is_consistent_and_honest(self) -> None:
+        record = json.loads((ROOT / "benchmarks" / "results" / "public_board_mifa.json").read_text(encoding="utf-8"))
+        board = record["board"]
+        self.assertEqual(board["license"], "MIT")
+        self.assertEqual(board["upstream_repo"], "https://github.com/Blaze-Pascal/EKA-PiF-MIFA")
+        self.assertEqual(board["commit"], "044796988d56a6edeaae07ec8f89c4150ba93d83")
+        self.assertEqual(record["two_port"]["grid"]["dims"], [426, 423, 43])
+        self.assertEqual(record["two_port"]["grid"]["active_cells"], 7_748_514)
+        # Thick-substrate z-port fix: both vertical ports resolve to the top-adjacent
+        # dielectric cell directly beneath F.Cu[28..29] (z = 27), not down at B.Cu.
+        self.assertEqual(
+            [p["cell"] for p in record["two_port"]["voxel"]["ports"]],
+            [[254, 268, 27], [254, 316, 27]],
+        )
+        self.assertEqual(record["two_port"]["config"]["cell_mm"], 0.125)
+        self.assertEqual(record["two_port"]["config"]["excitations"], 2)
+        metrics = record["two_port"]["metrics"]
+        self.assertTrue(metrics["passivity"]["pass"])
+        self.assertTrue(metrics["reciprocity"]["pass"])
+        self.assertAlmostEqual(metrics["passivity"]["max_column_power"], 0.999846, places=5)
+        self.assertLess(abs(metrics["s11"]["min_db"]), 0.05)
+        self.assertLess(metrics["s21"]["max_db"], -60.0)
+        self.assertLess(metrics["s21"]["min_db"], metrics["s21"]["max_db"])
+        # saved artifacts exist with the recorded sizes
+        s2p = ROOT / record["two_port"]["touchstone"]["path"]
+        self.assertEqual(s2p.stat().st_size, record["two_port"]["touchstone"]["bytes"])
+        for key in ("gif", "poster"):
+            asset = record["field_preview"]["assets"][key]
+            self.assertEqual((ROOT / asset["path"]).stat().st_size, asset["bytes"])
+        self.assertIn("open-circuit", record["two_port"]["description"].lower())
+        self.assertEqual(record["field_preview"]["grid_dims"], [130, 130, 84])
+        self.assertEqual(record["field_preview"]["frames"], 16)
+
+    def test_gui_demo_and_site_invariants(self) -> None:
+        record = json.loads((ROOT / "benchmarks" / "results" / "gui_demo.json").read_text(encoding="utf-8"))
+        assets = [record["video"]["webm"], record["video"]["mp4"], record["video"]["poster"], *record["screenshots"].values()]
+        for asset in assets:
+            path = ROOT / asset["path"]
+            self.assertTrue(path.exists(), asset["path"])
+            self.assertEqual(path.stat().st_size, asset["bytes"], asset["path"])
+        self.assertFalse(record["video"]["webm"]["audio"])
+        self.assertFalse(record["video"]["mp4"]["audio"])
+        self.assertGreaterEqual(record["video"]["mp4"]["duration_s"], 20.0)
+        site = ROOT / "site"
+        index_bytes = (site / "index.html").stat().st_size + (site / "style.css").stat().st_size
+        self.assertLess(index_bytes, 20_000)
+        for name in ("index.html", "studio.html", "benchmarks.html", "guide.html"):
+            text = (site / name).read_text(encoding="utf-8")
+            self.assertNotIn("<script", text.lower(), name)
+            self.assertIn("assets/copperwave.pdf", text, name)
+        for name in ("studio.html", "benchmarks.html", "guide.html"):
+            self.assertIn(name, (site / "sitemap.xml").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

@@ -73,7 +73,7 @@ PATTERNS = {
         rf"Reciprocity\s*:\s*(PASS|FAIL)\s*\(max \|S21-S12\|\s*=\s*{NUMBER}\s*at\s*{NUMBER}\s*GHz,\s*RMS\s*=\s*{NUMBER},\s*samples\s*(\d+); tolerance\s*{NUMBER}\)"
     ),
     "return_dip": re.compile(rf"Return-loss dip\s*:\s*S11\s*=\s*([0-9.eE+-]+)\s*dB at\s*{NUMBER}\s*GHz"),
-    "touchstone": re.compile(r"Touchstone\s*:\s*(.+?)\s*\((RI|DB|MA) Touchstone v1\.1 (s1p|s2p)"),
+    "touchstone": re.compile(r"Touchstone\s*:\s*(.+?)\s*\((RI|DB|MA) Touchstone v1\.1 (?:\d+-port\s+)?(s1p|s2p)"),
 }
 PORT_LINE = re.compile(
     r"^\s{2}(\S+)\s*:\s*cell=\((\d+),\s*(\d+),\s*(\d+)\),\s*orient=([+-][xyz]),\s*Z0=([0-9.]+)\s*ohm(?:,\s*layer=([^,]+))?",

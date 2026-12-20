@@ -1,0 +1,80 @@
+{
+  "schema": "copperwave.gui_demo.v1",
+  "stage": "Stage 8",
+  "generated_utc": "2026-12-20T23:46:07+00:00",
+  "recording": {
+    "tool": "Playwright (Python sync API)",
+    "browser": "Chromium channel msedge (headless)",
+    "viewport": [
+      1366,
+      900
+    ],
+    "raw_bytes": 5992786,
+    "pointer_overlay": "injected cursor highlight + click ripple + caption bar (visual aid only; all results produced live by copperwave.exe)"
+  },
+  "flow": [
+    "load local GUI and voxel previews of the three built-in boards",
+    "select public MIT MIFA board",
+    "run live two-port S-parameter sweep",
+    "switch to field preview mode",
+    "run live 2D field preview render",
+    "display looping 2D Ez GIF result"
+  ],
+  "video": {
+    "webm": {
+      "width": 1366,
+      "height": 900,
+      "codec": "vp9",
+      "pix_fmt": "yuv420p",
+      "duration_s": 28.0,
+      "fps": 25.0,
+      "frames": 0,
+      "bytes": 1062731,
+      "audio": false,
+      "path": "site/assets/gui-demo.webm",
+      "crf": 36,
+      "video_bitrate": "0",
+      "row_mt": true
+    },
+    "mp4": {
+      "width": 1366,
+      "height": 900,
+      "codec": "h264",
+      "pix_fmt": "yuv420p",
+      "duration_s": 28.0,
+      "fps": 25.0,
+      "frames": 700,
+      "bytes": 1038668,
+      "audio": false,
+      "path": "site/assets/gui-demo.mp4",
+      "crf": 25,
+      "faststart": true
+    },
+    "poster": {
+      "path": "site/assets/gui-demo-poster.png",
+      "bytes": 302690,
+      "width": 1366,
+      "height": 900
+    }
+  },
+  "screenshots": {
+    "gui-library": {
+      "path": "site/assets/gui-library.png",
+      "bytes": 330207,
+      "width": 1366,
+      "height": 900
+    },
+    "gui-sparam": {
+      "path": "site/assets/gui-sparam.png",
+      "bytes": 377197,
+      "width": 1366,
+      "height": 1252
+    },
+    "gui-field": {
+      "path": "site/assets/gui-field.png",
+      "bytes": 372522,
+      "width": 1366,
+      "height": 1105
+    }
+  }
+}

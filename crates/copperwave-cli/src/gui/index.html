@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CopperWave Studio — GPU 3D FDTD workbench</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"><span></span></div>
+    <div>
+      <h1>CopperWave <span>Studio</span></h1>
+      <p>GPU 3D FDTD workbench · KiCad → fields → S-parameters</p>
+    </div>
+  </div>
+  <div class="top-status">
+    <span class="pill pill-live"><i></i> Local GUI</span>
+    <span class="pill">Vulkan · wgpu 31</span>
+    <span class="pill" id="gpu-badge">Arc B580 solver</span>
+  </div>
+</header>
+
+<main class="shell">
+  <aside class="sidebar">
+    <div class="side-head">
+      <span class="eyebrow">Board library</span>
+      <span class="count" id="board-count">…</span>
+    </div>
+    <div id="board-list" class="board-list"></div>
+
+    <div class="side-block">
+      <label class="field-label" for="custom-path">Open local .kicad_pcb</label>
+      <div class="path-row">
+        <input id="custom-path" placeholder="path/to/board.kicad_pcb" spellcheck="false" autocomplete="off">
+        <button class="btn btn-ghost btn-mini" id="open-board" type="button">Load</button>
+      </div>
+      <p class="hint">Local files only. Built-ins include a public MIT-licensed third-party board.</p>
+    </div>
+
+    <div class="side-block attribution" id="attribution"></div>
+  </aside>
+
+  <section class="workspace">
+    <section class="panel board-hero">
+      <div class="preview-wrap">
+        <div class="preview-frame">
+          <img id="board-preview" alt="Voxelized top-copper preview of the selected board" width="480" height="480">
+          <div class="preview-loading" id="preview-loading">Voxelizing board…</div>
+        </div>
+        <div class="preview-caption">
+          <span id="preview-label">F.Cu voxel preview</span>
+          <span id="preview-path"></span>
+        </div>
+      </div>
+
+      <div class="board-copy">
+        <div class="board-title-row">
+          <span class="tag" id="board-tag">…</span>
+          <span class="license" id="board-license"></span>
+        </div>
+        <h2 id="board-name">Loading board library…</h2>
+        <p class="board-sub" id="board-sub"></p>
+        <p class="board-desc" id="board-description"></p>
+        <div class="chips" id="board-chips"></div>
+
+        <div class="ports-wrap">
+          <div class="ports-head">
+            <span>Test ports</span>
+            <button class="btn btn-ghost btn-mini" id="add-port" type="button">+ Add port</button>
+          </div>
+          <div id="ports-table" class="ports-table"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="work-grid">
+      <div class="panel run-panel">
+        <div class="panel-head">
+          <h3>Live test setup</h3>
+          <div class="mode-switch" role="tablist" aria-label="Test mode">
+            <button type="button" data-mode="sparam" class="active">S-parameters</button>
+            <button type="button" data-mode="field">Field preview</button>
+          </div>
+        </div>
+
+        <form id="run-form" novalidate>
+          <div id="sparam-fields" class="fields">
+            <label>Cell <span>mm</span><input id="cell-mm" type="number" step="any" min="0.02"></label>
+            <label>Steps<input id="steps" type="number" step="50" min="50"></label>
+            <label>CPML cells<input id="cpml-cells" type="number" step="1" min="1" max="32"></label>
+            <label>Air margin<input id="board-margin" type="number" step="1" min="1"></label>
+            <label>Carrier <span>GHz</span><input id="f0" type="number" step="any" min="0.05"></label>
+            <label>Pulse τ <span>steps</span><input id="tau" type="number" step="any" min="5"></label>
+            <label>Start <span>GHz</span><input id="freq-start" type="number" step="any" min="0.01"></label>
+            <label>Stop <span>GHz</span><input id="freq-stop" type="number" step="any" min="0.02"></label>
+            <label>Points<input id="freq-points" type="number" step="1" min="5" max="2001"></label>
+          </div>
+
+          <div id="field-fields" class="fields hidden">
+            <label>Cell <span>mm</span><input id="field-cell-mm" type="number" step="any" min="0.05"></label>
+            <label>Air margin<input id="field-margin" type="number" step="1" min="1"></label>
+            <label>CPML cells<input id="field-cpml" type="number" step="1" min="1" max="32"></label>
+            <label>Steps<input id="field-steps" type="number" step="20" min="20"></label>
+            <label>Width<input id="field-width" type="number" step="10" min="64"></label>
+            <label>Height<input id="field-height" type="number" step="10" min="64"></label>
+            <label>Slice z<input id="field-slice-z" type="number" step="1" min="0"></label>
+            <label>Source
+              <select id="field-source">
+                <option value="dipole">Dipole</option>
+                <option value="lumped">Lumped port</option>
+              </select>
+            </label>
+            <label>X<input id="source-x" type="number" step="1" min="0"></label>
+            <label>Y<input id="source-y" type="number" step="1" min="0"></label>
+            <label>Z<input id="source-z" type="number" step="1" min="0"></label>
+            <label>Carrier <span>GHz</span><input id="field-f0" type="number" step="any" min="0.05"></label>
+            <label>Pulse τ<input id="field-tau" type="number" step="any" min="5"></label>
+            <label>FPS<input id="field-fps" type="number" step="1" min="1" max="60"></label>
+            <label>Clip <span>s</span><input id="field-clip" type="number" step="any" min="0.2"></label>
+          </div>
+
+          <div class="run-actions">
+            <button type="submit" class="btn btn-run" id="run-btn">
+              <span class="run-dot"></span><span id="run-label">Run S-parameter sweep</span>
+            </button>
+            <button type="button" class="btn btn-ghost" id="reset-btn">Reset defaults</button>
+          </div>
+        </form>
+        <p class="hint" id="mode-hint"></p>
+      </div>
+
+      <div class="panel result-panel">
+        <div class="panel-head">
+          <h3>Result</h3>
+          <span class="status-badge idle" id="result-status">Idle</span>
+        </div>
+
+        <div id="empty-state" class="empty-state">
+          <svg viewBox="0 0 200 70" aria-hidden="true"><path d="M2 38 C22 38 25 18 38 18 S53 58 68 58 82 28 96 28 112 48 126 48 143 10 158 10 175 36 198 36" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="158" cy="10" r="3.5" fill="currentColor"/></svg>
+          <p><strong>Ready for a live GPU run.</strong></p>
+          <p>Pick a board, choose S-parameters or Field preview, then press Run. The solver log streams below in real time.</p>
+        </div>
+
+        <div id="sparam-result" class="result-body hidden">
+          <div class="metric-grid" id="sparam-metrics"></div>
+          <div class="chart-card">
+            <div class="chart-head">
+              <span>Magnitude (dB) · frequency (GHz)</span>
+              <span class="legend"><i class="dot copper"></i>|S11| <i class="dot cyan"></i>|S21|</span>
+            </div>
+            <svg id="sparam-chart" viewBox="0 0 640 260" role="img" aria-label="S-parameter magnitude plot"></svg>
+          </div>
+          <div class="result-extra" id="sparam-extra"></div>
+          <div class="mini-previews" id="mini-previews"></div>
+        </div>
+
+        <div id="field-result" class="result-body hidden">
+          <div class="field-stage"><img id="field-gif" alt="Animated 2D Ez field preview from CopperWave"></div>
+          <div class="metric-grid" id="field-metrics"></div>
+        </div>
+
+        <div class="files-row" id="files-row"></div>
+      </div>
+    </section>
+
+    <section class="panel log-panel">
+      <div class="panel-head">
+        <h3>Live solver log</h3>
+        <span class="mono" id="log-meta">waiting for a run</span>
+      </div>
+      <pre id="log-view" class="log-view">Select a board and run a live test. Output streams here from copperwave.exe.</pre>
+    </section>
+  </section>
+</main>
+<div id="toast" class="toast hidden" role="status"></div>
+<script src="/app.js"></script>
+</body>
+</html>

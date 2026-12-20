@@ -6,9 +6,12 @@ GitHub Pages deployment is published from `main` by
 
 - **Live site:** <https://adalex-dev.github.io/CopperWave/>
 - **Repository:** <https://github.com/AdaLEX-dev/CopperWave>
-- **Whitepaper PDF:** `site/assets/copperwave.pdf` (10 pages)
+- **Whitepaper PDF:** `site/assets/copperwave.pdf` (12 pages, 864,759 B)
 - **Code budget:** `index.html` + `style.css` strictly under 20,000 bytes
-  (current totals: 11,111 B + 8,594 B = 19,705 B, 295 B headroom).
+  (current totals: 11,647 B + 8,237 B = 19,884 B, 116 B headroom).
+- **Secondary pages (zero JS, share `pages.css`):** `studio.html` 17,671 B,
+  `benchmarks.html` 22,095 B, `guide.html` 25,434 B and `pages.css` 5,876 B =
+  71,076 B (90,960 B across all HTML/CSS).
 
 `robots.txt`, `sitemap.xml` and the OpenGraph/Twitter image URLs point to the
 GitHub Pages origin. If a custom domain such as `copperwave.dev` is added
@@ -28,15 +31,27 @@ python -m http.server 8787 -d site
 
 Then open <http://127.0.0.1:8787/> and verify:
 
-- `/`, `/style.css`, `/favicon.svg`, `/assets/copperwave.pdf`,
+- `/`, `/studio.html`, `/benchmarks.html`, `/guide.html`, `/style.css`,
+  `/pages.css`, `/favicon.svg`, `/assets/copperwave.pdf`,
   `/assets/wave-loop.webm`, `/assets/wave-loop.mp4`, `/assets/wave-loop.gif`,
-  `/assets/wave-poster.png` and `/assets/ez-slice.png` return HTTP 200 with
-  valid MIME types.
-- `site/index.html` + `site/style.css` is strictly under 20,000 bytes; there is
-  zero JavaScript and no external stylesheet/font/image requests.
-- Layout has no horizontal page overflow at 1280 px, 768 px and 390 px; the
-  comparison table scrolls inside `.table-wrap` on narrow screens.
-- `assets/copperwave.pdf` is the latest 10-page PDF rebuilt by `paper/build.ps1`.
+  `/assets/wave-poster.png`, `/assets/ez-slice.png`, `/assets/gui-demo.webm`,
+  `/assets/gui-demo.mp4`, `/assets/gui-demo-poster.png`,
+  `/assets/gui-{library,sparam,field}.png`,
+  `/assets/public-mifa-field.gif`, `/assets/public-mifa-poster.png`,
+  `/assets/microstrip-sparams.png`, `/assets/meander-s11.png` and
+  `/assets/render-3d.png` return HTTP 200 with valid MIME types.
+- `site/index.html` + `site/style.css` is strictly under 20,000 bytes
+  (currently 19,884 B); all four pages contain zero `<script>` tags and load no
+  external stylesheets, fonts, images or analytics.
+- Layout has no horizontal page overflow at 1280 px, 768 px and 390 px on any
+  page; wide tables scroll inside `.table-wrap` and code blocks inside `pre`.
+- `assets/copperwave.pdf` is the latest 12-page PDF (864,759 B) rebuilt by
+  `paper/build.ps1`; `python paper/scripts/sync_metrics.py --check` passes
+  (301 macros) and `cargo test --workspace` (94 Rust tests) plus
+  `python benchmarks/scripts/test_benchmark_scripts.py` (13 tests) pass.
+- `python benchmarks/scripts/record_gui_demo.py` regenerates the demo video
+  from a running `copperwave-gui --port 7373 --no-open` server (needs Python
+  Playwright + Edge/Chromium and ffmpeg).
 
 ## 2. GitHub Pages (live)
 
@@ -113,13 +128,20 @@ Configuration → Purge Everything**, or purge by URL) after updating the site
 or PDF, then verify:
 
 ```powershell
-curl.exe -I https://<domain>/
-curl.exe -I https://<domain>/style.css
-curl.exe -I https://<domain>/favicon.svg
-curl.exe -I https://<domain>/assets/copperwave.pdf
-curl.exe -I https://<domain>/assets/wave-loop.webm
-curl.exe -I https://<domain>/robots.txt
+curl.exe -I https://adalex-dev.github.io/CopperWave/
+curl.exe -I https://adalex-dev.github.io/CopperWave/studio.html
+curl.exe -I https://adalex-dev.github.io/CopperWave/benchmarks.html
+curl.exe -I https://adalex-dev.github.io/CopperWave/guide.html
+curl.exe -I https://adalex-dev.github.io/CopperWave/style.css
+curl.exe -I https://adalex-dev.github.io/CopperWave/pages.css
+curl.exe -I https://adalex-dev.github.io/CopperWave/assets/copperwave.pdf
+curl.exe -I https://adalex-dev.github.io/CopperWave/assets/gui-demo.webm
+curl.exe -I https://adalex-dev.github.io/CopperWave/assets/public-mifa-field.gif
+curl.exe -I https://adalex-dev.github.io/CopperWave/robots.txt
+curl.exe -I https://adalex-dev.github.io/CopperWave/sitemap.xml
 ```
 
 Confirm `200 OK`, expected `Content-Type` values, `X-Content-Type-Options:
-nosniff`, `Referrer-Policy`, cache headers, a 10-page PDF and zero JavaScript.
+nosniff`, `Referrer-Policy`, cache headers (where the host applies `_headers`),
+a 12-page PDF (864,759 B), byte-identical media assets and zero JavaScript on
+the GitHub Pages live site.

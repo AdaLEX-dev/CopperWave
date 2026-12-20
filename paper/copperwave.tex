@@ -1,6 +1,6 @@
 % =============================================================================
 % CopperWave: Vendor-Agnostic GPU 3D FDTD for KiCad PCBs
-% Stage 6 complete manuscript (IEEEtran journal format).
+% Stage 8 manuscript (IEEEtran journal format).
 % Build with Tectonic (recommended): paper/build.ps1
 % All measured numbers come from paper/generated_metrics.tex, regenerated from
 % benchmarks/results/*.json by paper/scripts/sync_metrics.py.
@@ -62,14 +62,24 @@ $\SpeedupMean\times$ faster on the meander (\OpenemsMeanS\,s vs.\
 \MeanderMedianS\,s; RMS $|\Delta S_{11}|=\DeltaSOneOneMeanRms$\,dB), with the
 meander resonance offset of \MeanderShiftGHz\,GHz diagnosed as conservative
 voxel dilation of a 0.5\,mm trace to 1.0\,mm. Stage~5 adds chunked 2D/3D field
-capture and looping GIF/WebM/MP4 assets. Physical VNA measurements have not yet
-been performed and are specified as a validation roadmap; all code, benchmark
-scripts, figures and measured records are openly released.
+capture and looping GIF/WebM/MP4 assets. Stage~8 adds CopperWave Studio, a
+zero-extra-crate local GUI that drives the release solver as child jobs with
+live logs, parsed Touchstone plots and field previews. On an unmodified
+third-party MIT-licensed KiCad board (\PublicMifaOutlineW$\times$\PublicMifaOutlineH\,mm,
+\texttt{Blaze-Pascal/EKA-PiF-MIFA}), a \PublicMifaCellMm\,mm two-port sweep over
+\PublicMifaActiveCells\ cells completes in \PublicMifaWallS\,s
+(\PublicMifaMCells\,MCells/s, passivity \PublicMifaPassivity, reciprocity
+\PublicMifaReciprocity), and a 16-frame 2D field preview takes
+\PublicMifaFieldCaptureMs\,ms of GPU readback and \PublicMifaFieldRasterMs\,ms of
+CPU rasterization. Physical VNA measurements have not yet been performed and are
+specified as a validation roadmap; all code, benchmark scripts, figures and
+measured records are openly released.
 \end{abstract}
 
 \begin{IEEEkeywords}
 Finite-difference time-domain (FDTD), computational electromagnetics, GPU
-computing, Vulkan, WGSL, \texttt{wgpu}, KiCad, PCB, S-parameters, open-source EDA.
+computing, Vulkan, WGSL, \texttt{wgpu}, KiCad, PCB, S-parameters, open-source EDA,
+GUI, reproducibility.
 \end{IEEEkeywords}
 
 % =============================================================================
@@ -94,7 +104,8 @@ that hardware reachable without CUDA, and KiCad's S-expression
 \texttt{.kicad\_pcb} format enables a direct board-to-field pipeline. This paper
 reports the formulation, architecture, measured single- and multi-port GPU
 performance, a head-to-head comparison against openEMS \OpenemsVersion{} on two
-KiCad boards, a wave-propagation render exporter, and a concrete physical VNA
+KiCad boards, a wave-propagation render exporter, a local GUI workbench
+validated on a public third-party board, and a concrete physical VNA
 validation roadmap. The ratios $\SpeedupMicro\times$ and $\SpeedupMean\times$
 compare an Arc B580 GPU solve against a \OpenemsThreadsLow--\OpenemsThreadsHigh
 thread Ryzen~5~5600 CPU solve; they are not a power-normalized comparison, and
@@ -115,8 +126,14 @@ simulation-to-simulation agreement is not a substitute for physical measurement.
   (Sections~\ref{sec:ports}, \ref{sec:results-openems}).
   \item Chunked 2D/3D capture, signed-log rendering, pure-Rust GIF and
   ffmpeg WebM/MP4 export (Section~\ref{sec:results-render}).
-  \item Open JSON records, auto-synchronized metrics, a static website and a
-  physical VNA validation roadmap (Section~\ref{sec:vna}).
+  \item A local GUI workbench (CopperWave Studio) that embeds its UI in the
+  binary, runs the release solver as child jobs with live logs, parsed
+  Touchstone plots and GIF/PNG field previews, and a live test on an unmodified
+  public MIT-licensed KiCad board with an explicit as-routed continuity-check
+  interpretation (Section~\ref{sec:results-studio}).
+  \item Open JSON records, auto-synchronized metrics, a four-page
+  zero-JavaScript website with an embedded live GUI demo, and a physical VNA
+  validation roadmap (Sections~\ref{sec:vna}, \ref{sec:reproducibility}).
 \end{enumerate}
 
 Section~\ref{sec:related} reviews related work; Sections~\ref{sec:math}
@@ -904,6 +921,96 @@ A \RenderThreeDFrames-frame 3D test renders in \RenderThreeDRasterS\,s after
   \label{fig:render-3d}
 \end{figure}
 
+\subsection{Stage 8: Studio GUI and Live Public-Board Test}
+\label{sec:results-studio}
+\paragraph{CopperWave Studio}
+\texttt{copperwave-gui} is a local, loopback-only (\texttt{127.0.0.1}) HTTP
+workbench compiled into the release binary with \texttt{include\_str!}, adding
+no Rust crates beyond the CLI's existing \texttt{serde\_json} and \texttt{png}.
+Each run writes a job directory under \texttt{artifacts/gui/jobs/}, spawns the
+sibling \texttt{copperwave} executable as a child process, and streams its
+stdout/stderr into a live log panel. On exit, Studio parses the solver summary,
+RI Touchstone data (drawn as an inline SVG $|S_{11}|$/$|S_{21}|$ plot), binary
+P6 slices (encoded to PNG) and render artifacts. The single-page UI is embedded
+with \texttt{include\_str!} and offers a board library (two benchmark boards
+plus the public board), an editable port table, S-parameter and field-preview
+modes, and per-job download links; it opens the system browser by default, with
+\texttt{--no-open}, \texttt{--port}, \texttt{--workspace} and \texttt{--cli}
+overrides. Five GUI unit tests cover Touchstone parsing, summary parsing, port
+definitions, Windows verbatim-path handling and built-in board loading.
+A \GuiDemoSeconds\,s screen recording of real clicks on the public board
+(Playwright with Edge, \GuiDemoWidth$\times$\GuiDemoHeight, 25\,fps, no audio)
+is published as WebM (\GuiDemoWebmBytes\,B), H.264 MP4
+(\GuiDemoMpFourBytes\,B) and a PNG poster (\GuiDemoPosterBytes\,B); only a
+pointer highlight and caption bar are overlaid, while every displayed metric is
+produced live by the solver.
+
+\paragraph{Public third-party board}
+The Stage~8 board is \texttt{Blaze-Pascal/EKA-PiF-MIFA} (MIT license, author
+B.~Chodorowski, upstream file \texttt{KiCad/AntTest.kicad\_pcb} at pinned commit
+\texttt{04479698}), copied unmodified into
+\texttt{examples/public\_board/mifa/}; only the two-port test map
+\texttt{board.json} is CopperWave-authored. The board measures
+\PublicMifaOutlineW$\times$\PublicMifaOutlineH\,mm on two copper layers with a
+1.6\,mm FR-4 default stackup (the upstream file has no explicit stackup block)
+and contains a 2.4\,GHz meandered inverted-F antenna and an unpopulated Pi
+matching network. At \PublicMifaCellMm\,mm cells the conservative voxelizer
+produces a $\PublicMifaGrid$ grid (\PublicMifaActiveCells\ cells, 264.30\,MiB,
+3.19\,\% fill). Test ports P1/P2 at $(107.2, 82.0)$ and $(107.2, 76.0)$\,mm on
+\texttt{dielectric 1} ($+z$, 50\,$\Omega$) straddle the unpopulated Pi network;
+a port-placement fix for thick substrates puts vertical ports on the
+top-adjacent cell beneath F.Cu. With \PublicMifaSteps\ steps and
+\PublicMifaExcitations\ excitations over \PublicMifaPoints\ points from
+\PublicMifaFreqStartGHz\ to \PublicMifaFreqStopGHz\,GHz, the live sweep completes
+in \PublicMifaWallS\,s (\PublicMifaMCells\,MCells/s, \PublicMifaGBs\,GB/s
+effective, \PublicMifaPct\,\% of peak) with passivity PASS
+(\PublicMifaPassivity) and reciprocity PASS (\PublicMifaReciprocity).
+$|S_{11}|$ spans \PublicMifaSOneOneMinDb--\PublicMifaSOneOneMaxDb\,dB
+(essentially total reflection), while $|S_{21}|$ ranges from
+\PublicMifaSTwoOneMaxDb\,dB at \PublicMifaSTwoOneMaxGHz\,GHz to
+\PublicMifaSTwoOneMinDb\,dB at \PublicMifaSTwoOneMinGHz\,GHz
+(\PublicMifaSTwoOneAtTwoPointFourDb\,dB at 2.4\,GHz), exporting a
+\PublicMifaPoints-point Touchstone \texttt{.s2p} of
+\PublicMifaTouchstoneBytes\,B. Because the Pi footprints are unpopulated, this
+as-routed measurement is an open-circuit continuity check: near-total reflection
+and very high isolation are the physically expected outcome and exercise the
+import$\rightarrow$GPU solve$\rightarrow$Touchstone$\rightarrow$GUI path, not
+antenna impedance accuracy or VNA/HFSS agreement.
+
+\paragraph{Field preview}
+For the same board, a \PublicMifaFieldCellMm\,mm-cell preview (30 air cells,
+10 CPML cells, $\PublicMifaFieldGrid$ = \PublicMifaFieldCells\ cells) places a
+soft dipole at cell $(65,65,46)$ above the substrate and captures
+\PublicMifaFieldSteps\ steps at slice $z=\PublicMifaFieldSliceZ$ into
+\PublicMifaFieldFrames\ frames (\PublicMifaFieldFps\,fps,
+\PublicMifaFieldClipS\,s, \PublicMifaFieldWidth$\times$\PublicMifaFieldHeight):
+GPU readback takes \PublicMifaFieldCaptureMs\,ms (105.32\,MiB staged), CPU
+rasterization \PublicMifaFieldRasterMs\,ms, and the looping GIF and PNG poster
+are \PublicMifaFieldGifBytes\,B and \PublicMifaFieldPosterBytes\,B
+(Figure~\ref{fig:studio}). Studio also voxelizes any local
+\texttt{.kicad\_pcb} path entered in its sidebar.
+
+\begin{figure*}[t]
+  \centering
+  \begin{minipage}[t]{0.495\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/studio-sparam.png}\\[2pt]
+    {\footnotesize (a) Live two-port S-parameter result}\\[-1pt]
+    {\scriptsize Metrics and inline SVG $|S_{11}|$/$|S_{21}|$ chart parsed from the job's Touchstone export. Timing varies slightly between live runs.}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.495\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/studio-field.png}\\[2pt]
+    {\footnotesize (b) Live 2D field preview result}\\[-1pt]
+    {\scriptsize Looping GIF from \PublicMifaFieldFrames\ GPU-captured frames above the public MIFA board, with capture and raster metrics.}
+  \end{minipage}
+  \caption{Stage~8 CopperWave Studio running live on the public MIT-licensed
+  MIFA board. The \GuiDemoSeconds\,s recording is embedded in the project
+  website. Screenshots are from the demo run (3{,}242\,ms; the saved canonical
+  record reports \PublicMifaWallMs\,ms for the identical configuration).}
+  \label{fig:studio}
+\end{figure*}
+
 \subsection{Accuracy, Convergence and Passivity Summary}
 Synthetic tests cover two-port complex matrix recovery, reference-impedance
 scaling, DC/low-energy flagging, non-passive/non-reciprocal detection,
@@ -1007,6 +1114,17 @@ uniform \BoardFineUm\,$\mu$m gives $\BoardFineGrid$ (\BoardFineActive\ cells,
 (\BoardTenUmActive\ cells, \BoardTenUmGiB\,GiB) and exceeds the budget,
 bounding the minimum uniform cell size and motivating graded meshing.
 
+\paragraph{GUI and public-board scope} CopperWave Studio is a single-user,
+loopback-only local workbench with no authentication or remote execution; it is
+not a multi-user service. The public-board test validates live third-party
+import, port resolution, GPU solve, Touchstone export and GUI feedback at
+0.125\,mm conservative voxels; because the routed board leaves the Pi matching
+network unpopulated, its two-port response is an open-circuit continuity check
+and must not be read as antenna impedance or VNA/HFSS accuracy. The Stage~8
+website remains zero-JavaScript (\SiteBytes\,B home HTML+CSS plus
+\PagesBytes\,B across the secondary pages and shared sheet) and embeds the demo
+as native WebM/MP4 video.
+
 \paragraph{Scope, precision and portability} CopperWave uses FP32 fields and a
 host \texttt{f64} DFT, PEC copper and lossless dielectrics; finite conductivity,
 roughness, loss, dispersion, non-plated holes and solder mask are not yet
@@ -1039,7 +1157,11 @@ $\SpeedupMicro\times$ faster on the microstrip (RMS
 $|\Delta S_{21}|=\DeltaSTwoOneMicroRms$\,dB) and $\SpeedupMean\times$ faster on
 the meander (RMS $|\Delta S_{11}|=\DeltaSOneOneMeanRms$\,dB; resonance offset
 explained by conservative trace dilation). Stage~5 adds chunked capture,
-signed-log 2D/3D renders and looping GIF/WebM/MP4 assets; physical VNA
+signed-log 2D/3D renders and looping GIF/WebM/MP4 assets. Stage~8 adds the
+local CopperWave Studio GUI and a live test on the unmodified public MIT MIFA
+board (\PublicMifaWallS\,s two-port sweep at \PublicMifaMCells\,MCells/s,
+passivity \PublicMifaPassivity, reciprocity \PublicMifaReciprocity; 16-frame
+field preview producing a \PublicMifaFieldGifBytes\,B GIF). Physical VNA
 validation remains the main future step.
 
 % =============================================================================
@@ -1051,16 +1173,19 @@ with Vulkan driver \GraphicsDriver{} (vendor \texttt{0x8086}, device
 \texttt{0xe20b}). Software: Rust/Cargo 1.100.1 (edition 2024), \texttt{wgpu}
 31.0.1, \texttt{rustfft} 6.4.1, \texttt{gif} 0.13.3, \texttt{png} 0.17.16,
 \texttt{serde\_json} 1.0.157, \texttt{clap} 4.6.10, Python 3.15.2, ffmpeg 9.1,
-openEMS \OpenemsVersion{} (CSXCAD \CsxcadVersion), GNU Octave \OctaveVersion{}
-(MATLAB R2026b present but unused). The workspace has no Git metadata (no
-\texttt{.git}), so no commit hash is available; \texttt{Cargo.lock} pins
-dependencies, and the release profile uses opt-level 3, thin LTO, one codegen
-unit and stripped symbols. All measured numbers are generated by
-\texttt{paper/scripts/sync\_metrics.py} into
+Playwright with Edge/Chromium for the GUI demo, openEMS \OpenemsVersion{}
+(CSXCAD \CsxcadVersion), GNU Octave \OctaveVersion{} (MATLAB R2026b present but
+unused). The project is published at
+\url{https://github.com/AdaLEX-dev/CopperWave} (primary branch \texttt{main});
+\texttt{Cargo.lock} pins dependencies, and the release profile uses opt-level 3,
+thin LTO, one codegen unit and stripped symbols. All measured numbers are
+generated by \texttt{paper/scripts/sync\_metrics.py} into
 \texttt{paper/generated\_metrics.tex} from \texttt{benchmarks/results/*.json}
 (\texttt{-{}-check} verifies it and asset sizes); \texttt{plot\_paper\_figures.py}
-and \texttt{plot\_sparams.py} regenerate figures. The website totals
-\SiteBytes\,B with zero JavaScript.
+and \texttt{plot\_sparams.py} regenerate figures. The homepage HTML+CSS totals
+\SiteBytes\,B ($<$20{,}000\,B) with zero JavaScript; the three secondary pages
+and shared stylesheet add \PagesBytes\,B (\SiteTotalBytes\,B total). The test
+suites comprise 94 Rust tests and 13 Python tests.
 
 \textbf{Commands.} Stages~1--2:
 \begin{verbatim}
@@ -1091,6 +1216,15 @@ copperwave --render-2d artifacts/wave_frames \
   --mp4 site/assets/wave-loop.mp4 \
   --poster site/assets/wave-poster.png
 \end{verbatim}
+Stage~8 GUI and public-board run (the recording script expects a running Studio
+server with \texttt{-{}-no-open}):
+\begin{verbatim}
+cargo build --release -p copperwave-cli --bins
+python benchmarks/scripts/run_public_board.py
+target/release/copperwave-gui --port 7373 --no-open
+python benchmarks/scripts/record_gui_demo.py
+python paper/scripts/sync_metrics.py --check
+\end{verbatim}
 The paper builds with \texttt{paper/build.ps1} (Tectonic); raw records include
 timing samples, openEMS logs and \texttt{openems\_status.json}
 (\texttt{\OpenemsStatus}).
@@ -1098,6 +1232,9 @@ timing samples, openEMS logs and \texttt{openems\_status.json}
 \section*{Acknowledgment}
 The authors thank the open-source \texttt{wgpu}, Rust, KiCad, openEMS, Octave
 and FFmpeg communities whose tools and documentation made this work possible.
+The Stage~8 public-board test uses the MIT-licensed EKA-PiF-MIFA KiCad design
+by Blazej Chodorowski; the authors thank him for releasing the board, Gerbers
+and documentation openly.
 
 % =============================================================================
 \begin{thebibliography}{99}

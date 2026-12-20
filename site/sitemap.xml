@@ -2,6 +2,18 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://adalex-dev.github.io/CopperWave/</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-21</lastmod>
+  </url>
+  <url>
+    <loc>https://adalex-dev.github.io/CopperWave/studio.html</loc>
+    <lastmod>2026-12-21</lastmod>
+  </url>
+  <url>
+    <loc>https://adalex-dev.github.io/CopperWave/benchmarks.html</loc>
+    <lastmod>2026-12-21</lastmod>
+  </url>
+  <url>
+    <loc>https://adalex-dev.github.io/CopperWave/guide.html</loc>
+    <lastmod>2026-12-21</lastmod>
   </url>
 </urlset>

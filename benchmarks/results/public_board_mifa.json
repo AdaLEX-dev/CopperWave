@@ -1,0 +1,388 @@
+{
+  "schema": "copperwave.public_board.v1",
+  "stage": "Stage 8",
+  "generated_utc": "2026-12-20T23:41:01+00:00",
+  "host": {
+    "system": "Windows",
+    "release": "11",
+    "machine": "AMD64",
+    "gpu": "Intel(R) Arc(TM) B580 Graphics [DiscreteGpu, Vulkan, vendor 0x8086, device 0xe20b, driver 101.9261]"
+  },
+  "board": {
+    "name": "public_mifa_2g4",
+    "title": "2.4 GHz MIFA antenna (public third-party KiCad board)",
+    "upstream_repo": "https://github.com/Blaze-Pascal/EKA-PiF-MIFA",
+    "upstream_path": "KiCad/AntTest.kicad_pcb",
+    "commit": "044796988d56a6edeaae07ec8f89c4150ba93d83",
+    "author": "Blazej Chodorowski",
+    "license": "MIT",
+    "local_path": "examples/public_board/mifa/AntTest.kicad_pcb",
+    "port_map": "examples/public_board/mifa/board.json",
+    "port_map_authorship": "CopperWave-authored test metadata, not part of the upstream project",
+    "outline_mm": [
+      49.7,
+      49.3
+    ],
+    "board_bbox_mm": {
+      "x": [
+        77.15,
+        126.85
+      ],
+      "y": [
+        64.5,
+        113.8
+      ]
+    },
+    "stackup_source": "default",
+    "stackup_layers": "F.Cu[28..29] copper 0.035mm/1z | dielectric 1[15..28] FR-4 1.600mm/13z eps_r=4.40 | B.Cu[14..15] copper 0.035mm/1z"
+  },
+  "two_port": {
+    "description": "As-routed two-port continuity check with P1/P2 straddling the unpopulated Pi matching network: high |S11| (near 0 dB) and strongly attenuated |S21| are the expected open-circuit result, not an antenna impedance or VNA/HFSS accuracy claim.",
+    "command": [
+      "F:\\CopperWave-master\\target\\release\\copperwave.exe",
+      "--board",
+      "F:\\CopperWave-master\\examples\\public_board\\mifa\\AntTest.kicad_pcb",
+      "--boundary",
+      "cpml",
+      "--cpml-cells",
+      "10",
+      "--cell-mm",
+      "0.125",
+      "--board-margin-cells",
+      "4",
+      "--courant",
+      "0.95",
+      "--steps",
+      "800",
+      "--warmup",
+      "16",
+      "--frequency-ghz",
+      "2.4",
+      "--tau-steps",
+      "80.0",
+      "--amplitude",
+      "1.0",
+      "--ports",
+      "2",
+      "--excite-port",
+      "all",
+      "--port-map",
+      "F:\\CopperWave-master\\examples\\public_board\\mifa\\board.json",
+      "--freq-start-ghz",
+      "1.500",
+      "--freq-stop-ghz",
+      "3.500",
+      "--freq-points",
+      "21",
+      "--touchstone-format",
+      "ri",
+      "--touchstone",
+      "F:\\CopperWave-master\\benchmarks\\results\\public_board_mifa.s2p",
+      "--out",
+      "F:\\CopperWave-master\\artifacts\\public_board\\mifa\\canonical\\ez_slice.ppm",
+      "--voxel-out",
+      "F:\\CopperWave-master\\artifacts\\public_board\\mifa\\canonical\\voxel_slice.ppm"
+    ],
+    "process_elapsed_s": 3.701,
+    "config": {
+      "boundary": "cpml",
+      "cpml_cells": 10,
+      "cell_mm": 0.125,
+      "air_margin_cells": 4,
+      "courant": 0.95,
+      "steps": 800,
+      "warmup_steps": 16,
+      "frequency_ghz": 2.4,
+      "tau_steps": 80.0,
+      "amplitude": 1.0,
+      "freq_start_ghz": 1.5,
+      "freq_stop_ghz": 3.5,
+      "points": 21,
+      "port_count": 2,
+      "excitations": 2,
+      "z0_ohm": 50.0
+    },
+    "grid": {
+      "dims": [
+        426,
+        423,
+        43
+      ],
+      "active_cells": 7748514
+    },
+    "padded": {
+      "dims": [
+        448,
+        425,
+        45
+      ],
+      "cells": 8568000,
+      "padding_pct": 10.6,
+      "row_stride_bytes": 1792,
+      "interior_offset_bytes": 32
+    },
+    "voxel": {
+      "board_offset_cells": [
+        14,
+        14,
+        14
+      ],
+      "board_span_cells": [
+        398,
+        395,
+        15
+      ],
+      "copper_fill_percent": 3.19,
+      "vacuum_cells": 5503739,
+      "fr4_cells": 1997554,
+      "pec_cells": 247221,
+      "total_cells": 7748514,
+      "ports": [
+        {
+          "name": "P1",
+          "cell": [
+            254,
+            268,
+            27
+          ],
+          "orientation": "+z",
+          "z0_ohm": 50.0,
+          "layer": "dielectric 1"
+        },
+        {
+          "name": "P2",
+          "cell": [
+            254,
+            316,
+            27
+          ],
+          "orientation": "+z",
+          "z0_ohm": 50.0,
+          "layer": "dielectric 1"
+        }
+      ],
+      "warnings": [
+        "no usable (setup (stackup ...)) found; using default 1.600 mm total FR-4 (1.600 mm per gap) and 0.035 mm copper layers",
+        "2 copper layer(s) are thinner than cell size 0.125 mm; each snapped to 1 z cell (conservative overfill)"
+      ]
+    },
+    "device_memory_mib": 264.3,
+    "steps_total": 1600,
+    "cell_updates": 12397622400,
+    "timing": {
+      "wall_s": 3.250512,
+      "mcells_per_sec": 3814.05,
+      "effective_gbs": 184.03,
+      "percent_peak": 40.36,
+      "traffic_gb": 598.185,
+      "dt_ps": 0.2287
+    },
+    "metrics": {
+      "s11": {
+        "min_db": -0.0008,
+        "min_frequency_ghz": 1.5,
+        "max_db": -0.0007,
+        "max_frequency_ghz": 2.8
+      },
+      "resonance": {
+        "frequency_ghz": 1.5,
+        "dip_db": -0.0008
+      },
+      "passivity": {
+        "pass": true,
+        "max_column_power": 0.999846,
+        "by_port": [
+          {
+            "port": 1,
+            "frequency_ghz": 2.8,
+            "max_column_power": 0.999846
+          },
+          {
+            "port": 2,
+            "frequency_ghz": 3.5,
+            "max_column_power": 0.999836
+          }
+        ]
+      },
+      "s21": {
+        "min_db": -76.2164,
+        "min_frequency_ghz": 3.5,
+        "max_db": -70.3815,
+        "max_frequency_ghz": 1.5
+      },
+      "s12": {
+        "min_db": -76.2164,
+        "min_frequency_ghz": 3.5,
+        "max_db": -70.3815,
+        "max_frequency_ghz": 1.5
+      },
+      "s22": {
+        "min_db": -0.0022,
+        "min_frequency_ghz": 1.5,
+        "max_db": -0.0007,
+        "max_frequency_ghz": 3.5
+      },
+      "reciprocity": {
+        "pass": true,
+        "max_abs_delta": 0.0,
+        "worst_frequency_ghz": 1.5,
+        "rms_abs_delta": 0.0
+      },
+      "s11_at_2.4ghz_db": -0.0007,
+      "s21_at_2.4ghz_db": -73.9478
+    },
+    "passivity_cli": {
+      "pass": true,
+      "max_column_power": 0.9998,
+      "worst_frequency_ghz": 2.8,
+      "worst_port": 1,
+      "tolerance": 0.02
+    },
+    "reciprocity_cli": {
+      "pass": true,
+      "max_abs_delta": 0.0,
+      "worst_frequency_ghz": 1.5,
+      "rms_abs_delta": 0.0,
+      "samples": 21,
+      "tolerance": 0.05
+    },
+    "return_loss_dip": {
+      "s11_db": -0.0,
+      "frequency_ghz": 1.5
+    },
+    "touchstone": {
+      "path": "benchmarks/results/public_board_mifa.s2p",
+      "bytes": 3775,
+      "points": 21,
+      "format": "RI",
+      "z0_ohm": 50.0,
+      "port_count": 2
+    },
+    "log": "benchmarks/results/public_board_mifa_2port.log"
+  },
+  "field_preview": {
+    "description": "Fast 2D Ez slice above the imported public board with a soft dipole source in air; a demonstration of the GPU solver and renderer on third-party geometry.",
+    "command": [
+      "F:\\CopperWave-master\\target\\release\\copperwave.exe",
+      "--board",
+      "F:\\CopperWave-master\\examples\\public_board\\mifa\\AntTest.kicad_pcb",
+      "--boundary",
+      "cpml",
+      "--cpml-cells",
+      "10",
+      "--cell-mm",
+      "1.000",
+      "--board-margin-cells",
+      "30",
+      "--courant",
+      "0.95",
+      "--render-2d",
+      "F:\\CopperWave-master\\artifacts\\public_board\\mifa\\canonical\\frames",
+      "--steps",
+      "200",
+      "--warmup",
+      "16",
+      "--frequency-ghz",
+      "4.0",
+      "--tau-steps",
+      "20.0",
+      "--amplitude",
+      "1.0",
+      "--source",
+      "dipole",
+      "--source-cell",
+      "65,65,46",
+      "--slice-z",
+      "30",
+      "--fps",
+      "10",
+      "--clip-seconds",
+      "1.6",
+      "--width",
+      "480",
+      "--height",
+      "480",
+      "--scale",
+      "symlog",
+      "--poster",
+      "F:\\CopperWave-master\\site\\assets\\public-mifa-poster.png",
+      "--gif",
+      "F:\\CopperWave-master\\site\\assets\\public-mifa-field.gif"
+    ],
+    "process_elapsed_s": 0.417,
+    "config": {
+      "cell_mm": 1.0,
+      "air_margin_cells": 30,
+      "cpml_cells": 10,
+      "steps": 200,
+      "warmup_steps": 16,
+      "frequency_ghz": 4.0,
+      "tau_steps": 20.0,
+      "fps": 10,
+      "clip_seconds": 1.6,
+      "width": 480,
+      "height": 480,
+      "slice_z": 30,
+      "source": "dipole",
+      "source_cell": [
+        65,
+        65,
+        46
+      ],
+      "scale": "symlog"
+    },
+    "grid_dims": [
+      130,
+      130,
+      84
+    ],
+    "active_cells": 1419600,
+    "voxel": {
+      "board_offset_cells": [
+        40,
+        40,
+        40
+      ],
+      "board_span_cells": [
+        50,
+        50,
+        4
+      ],
+      "copper_fill_percent": 0.31,
+      "vacuum_cells": 1411487,
+      "fr4_cells": 3770,
+      "pec_cells": 4343,
+      "warnings": [
+        "no usable (setup (stackup ...)) found; using default 1.600 mm total FR-4 (1.600 mm per gap) and 0.035 mm copper layers",
+        "2 copper layer(s) are thinner than cell size 1.000 mm; each snapped to 1 z cell (conservative overfill)",
+        "20 track/arc item(s) are narrower than cell size 1.000 mm (minimum width 0.200 mm); conservatively overfilled with half-diagonal dilation",
+        "236 via(s) are smaller than cell size 1.000 mm; conservatively overfilled",
+        "238 via/through-hole drill hole(s) are not resolved at cell size 1.000 mm (hole radius <= conservative margin); conservatively filled as solid PEC barrels"
+      ]
+    },
+    "frames": 16,
+    "frame_stride": 13,
+    "capture_ms": 93.549,
+    "staging_mib": 105.32,
+    "raster_ms": 198.459,
+    "warmup_ms": 3.863,
+    "scale_floor_db": -40.0,
+    "global_reference": 0.00023166,
+    "assets": {
+      "gif": {
+        "path": "site/assets/public-mifa-field.gif",
+        "bytes": 200999,
+        "frames": 16,
+        "palette_colors": 16,
+        "loop": "infinite"
+      },
+      "poster": {
+        "path": "site/assets/public-mifa-poster.png",
+        "bytes": 217338,
+        "width": 480,
+        "height": 480
+      }
+    },
+    "log": "benchmarks/results/public_board_mifa_render.log"
+  }
+}

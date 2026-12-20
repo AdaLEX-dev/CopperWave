@@ -139,6 +139,10 @@ struct Cli {
     #[arg(long, value_name = "X,Y,Z", value_parser = parse_cell)]
     port_cell: Option<[u32; 3]>,
 
+    /// Soft-dipole source cell as X,Y,Z (defaults to the grid center).
+    #[arg(long, value_name = "X,Y,Z", value_parser = parse_cell)]
+    source_cell: Option<[u32; 3]>,
+
     /// Lumped-port series / reference impedance in ohms.
     #[arg(long, default_value_t = 50.0)]
     port_z_ohm: f32,
@@ -622,6 +626,23 @@ fn run(cli: Cli) -> Result<()> {
         (grid, materials, cli.dx_mm * 1.0e-3)
     };
 
+    if cli.source == SourceArg::Lumped && cli.source_cell.is_some() {
+        bail!("--source-cell is only valid with --source dipole; use --port-cell for lumped mode");
+    }
+    if let Some(cell) = cli.source_cell {
+        if cell[0] >= grid.nx || cell[1] >= grid.ny || cell[2] >= grid.nz {
+            bail!(
+                "--source-cell {},{},{} is outside the interior grid {}x{}x{}",
+                cell[0],
+                cell[1],
+                cell[2],
+                grid.nx,
+                grid.ny,
+                grid.nz
+            );
+        }
+    }
+
     let dx_mm = if board_mode {
         f64::from(cli.cell_mm)
     } else {
@@ -708,7 +729,7 @@ fn run(cli: Cli) -> Result<()> {
             .context("failed to create FDTD solver")?;
 
     let dt = solver_config.dt_s();
-    let dipole_cell = center;
+    let dipole_cell = cli.source_cell.unwrap_or(center);
     let base_params = SimParams::for_step(
         &grid,
         solver_config.ce_base(),
@@ -1189,7 +1210,16 @@ fn resolve_board_ports(report: &VoxelReport, specs: &[BoardPortSpec]) -> Result<
                 span
             );
         }
-        let z = layer.z_start;
+        // A z-directed port on a dielectric layer drives the field gap directly
+        // beneath the copper layer above it. For a single-cell prepreg (the
+        // Stage 4 benchmark boards) z_start == z_end - 1, so this is unchanged;
+        // for thicker two-layer substrates it places the port under F.Cu rather
+        // than at the bottom of the board next to B.Cu.
+        let z = if layer.kind == StackupKind::Dielectric {
+            layer.z_end.saturating_sub(1)
+        } else {
+            layer.z_start
+        };
         if z < offset[2] || z >= offset[2] + span[2] {
             bail!(
                 "port {} layer '{}' z index {} lies outside the board voxel span",
@@ -2135,11 +2165,12 @@ fn run_render_mode(
     let capacity = cli.warmup as usize + total_steps as usize;
     let solver = FdtdSolver::new_with_ports(gpu, grid, materials, solver_config, capacity, &ports)
         .context("failed to create FDTD solver for render mode")?;
+    let dipole_cell = cli.source_cell.unwrap_or_else(|| grid.center());
     let base_params = SimParams::for_step(
         &grid,
         solver_config.ce_base(),
         solver_config.ch(),
-        grid.center(),
+        dipole_cell,
         0.0,
     );
     let schedule = pulse.schedule(total_steps, dt);
