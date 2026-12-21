@@ -701,12 +701,12 @@ DELIVERABLES
    discussion/conclusion/reproducibility/acknowledgment updates to paper/copperwave.tex.
    Rebuild via paper/build.ps1 (Tectonic) and copy to site/assets/copperwave.pdf. Keep
    zero undefined references, zero overfull boxes, zero TBD; current result is 12 pages,
-   864,759 B, 301 macros.
+   864,763 B, 301 macros.
 6. Website (prettier, longer, still zero JS): redesign home `site/index.html` +
    `site/style.css` under 20,000 bytes total (current 19,884 B: 11,647 + 8,237) with the
    embedded 28 s Studio demo video, wave clip, five-row performance table, component cards
    and reproduce block. Add `site/studio.html`, `site/benchmarks.html`, `site/guide.html`
-   sharing `site/pages.css` (71,076 B total), embed screenshots/public field GIF/figures,
+   sharing `site/pages.css` (71,554 B total), embed screenshots/public field GIF/figures,
    update `sitemap.xml` and `_headers`, verify 1280/768/390 px zero overflow, zero console
    errors, all local links/assets 200, one h1 per page, zero <script> tags.
 7. Docs: docs/GUI.md, updated README.md, benchmarks/README.md, docs/WEBSITE_BLUEPRINT.md,

@@ -6,12 +6,12 @@ GitHub Pages deployment is published from `main` by
 
 - **Live site:** <https://adalex-dev.github.io/CopperWave/>
 - **Repository:** <https://github.com/AdaLEX-dev/CopperWave>
-- **Whitepaper PDF:** `site/assets/copperwave.pdf` (12 pages, 864,759 B)
+- **Whitepaper PDF:** `site/assets/copperwave.pdf` (12 pages, 864,763 B)
 - **Code budget:** `index.html` + `style.css` strictly under 20,000 bytes
   (current totals: 11,647 B + 8,237 B = 19,884 B, 116 B headroom).
 - **Secondary pages (zero JS, share `pages.css`):** `studio.html` 17,671 B,
-  `benchmarks.html` 22,095 B, `guide.html` 25,434 B and `pages.css` 5,876 B =
-  71,076 B (90,960 B across all HTML/CSS).
+  `benchmarks.html` 22,095 B, `guide.html` 25,682 B and `pages.css` 6,106 B =
+  71,554 B (91,438 B across all HTML/CSS).
 
 `robots.txt`, `sitemap.xml` and the OpenGraph/Twitter image URLs point to the
 GitHub Pages origin. If a custom domain such as `copperwave.dev` is added
@@ -45,7 +45,7 @@ Then open <http://127.0.0.1:8787/> and verify:
   external stylesheets, fonts, images or analytics.
 - Layout has no horizontal page overflow at 1280 px, 768 px and 390 px on any
   page; wide tables scroll inside `.table-wrap` and code blocks inside `pre`.
-- `assets/copperwave.pdf` is the latest 12-page PDF (864,759 B) rebuilt by
+- `assets/copperwave.pdf` is the latest 12-page PDF (864,763 B) rebuilt by
   `paper/build.ps1`; `python paper/scripts/sync_metrics.py --check` passes
   (301 macros) and `cargo test --workspace` (94 Rust tests) plus
   `python benchmarks/scripts/test_benchmark_scripts.py` (13 tests) pass.
@@ -143,5 +143,5 @@ curl.exe -I https://adalex-dev.github.io/CopperWave/sitemap.xml
 
 Confirm `200 OK`, expected `Content-Type` values, `X-Content-Type-Options:
 nosniff`, `Referrer-Policy`, cache headers (where the host applies `_headers`),
-a 12-page PDF (864,759 B), byte-identical media assets and zero JavaScript on
+a 12-page PDF (864,763 B), byte-identical media assets and zero JavaScript on
 the GitHub Pages live site.

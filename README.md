@@ -16,7 +16,7 @@ proprietary runtimes, no per-seat licence.
 > errata; **Stage 8 adds CopperWave Studio** (`copperwave-gui`, a local, loopback-only
 > GUI that drives the real CLI with zero new Rust crates), a live test on the unmodified
 > public MIT board `Blaze-Pascal/EKA-PiF-MIFA`, a 28 s recorded GUI demo, a 12-page
-> whitepaper (`paper/copperwave.pdf`, 864,759 B) and three new zero-JS pages
+> whitepaper (`paper/copperwave.pdf`, 864,763 B) and three new zero-JS pages
 > (`studio.html`, `benchmarks.html`, `guide.html`; home HTML+CSS 19,884 B).
 > **Live:** <https://adalex-dev.github.io/CopperWave/> (repo:
 > <https://github.com/AdaLEX-dev/CopperWave>). Physical VNA validation remains future
@@ -262,8 +262,8 @@ is published as `site/assets/gui-demo.webm` (1,062,731 B, VP9), `gui-demo.mp4`
 Website: zero-JS four-page static site — `site/index.html` 11,647 B + `site/style.css`
 8,237 B = **19,884 B** (< 20,000 B, 116 B headroom) with the demo video and public-board
 results, plus `studio.html` (17,671 B), `benchmarks.html` (22,095 B), `guide.html`
-(25,434 B) and shared `pages.css` (5,876 B) = 71,076 B (90,960 B across all HTML/CSS).
-The paper now has a Stage 8 section and two-panel Studio figure: **12 pages, 864,759 B**,
+(25,682 B) and shared `pages.css` (6,106 B) = 71,554 B (91,438 B across all HTML/CSS).
+The paper now has a Stage 8 section and two-panel Studio figure: **12 pages, 864,763 B**,
 301 synchronized macros, zero undefined/overfull/TBD. Tests: **94 Rust** (18 CLI unit, 5
 GUI unit, 5 GPU-free CLI board, 2 render integration, 35 core unit, 2 Stage 1 GPU, 2 CPML,
 3 port, 22 KiCad) and **13 Python** tests pass.
@@ -492,7 +492,7 @@ CopperWave/
 ├── examples/public_board/mifa/    # unmodified public MIT board Blaze-Pascal/EKA-PiF-MIFA + LICENSE, upstream README, CopperWave board.json
 ├── paper/
 │   ├── copperwave.tex             # 12-page IEEEtran whitepaper (Stage 8)
-│   ├── copperwave.pdf             # compiled 12-page PDF, 864,759 B (Tectonic 0.17.0)
+│   ├── copperwave.pdf             # compiled 12-page PDF, 864,763 B (Tectonic 0.17.0)
 │   ├── build.ps1                  # sync metrics + compile PDF + copy to site/assets
 │   ├── generated_metrics.tex      # auto-generated from benchmarks/results/*.json
 │   ├── scripts/
@@ -522,7 +522,7 @@ CopperWave/
 │       ├── gui-{library,sparam,field}.png            # Stage 8 GUI screenshots
 │       ├── public-mifa-{field.gif,poster.png}        # Stage 8 public board field preview
 │       ├── microstrip-sparams.png, meander-s11.png, render-3d.png # benchmark/render figures
-│       └── copperwave.pdf         # compiled 12-page whitepaper (864,759 B)
+│       └── copperwave.pdf         # compiled 12-page whitepaper (864,763 B)
 ├── .github/workflows/pages.yml    # GitHub Pages configure/upload/deploy workflow
 ├── docs/
 │   ├── GUI.md                     # CopperWave Studio architecture, endpoints, demo recording, limits
@@ -795,14 +795,14 @@ assuming `V = R I`.
   93.55 ms GPU capture, 198.46 ms CPU raster, 105.32 MiB staging, GIF 200,999 B, PNG poster
   217,338 B. The 28.0 s Playwright demo (1366 × 900, 25 fps, no audio) is published as
   WebM 1,062,731 B, MP4 1,038,668 B, poster 302,690 B plus three full-page screenshots.
-- Stage 6–8 whitepaper and site: `paper/build.ps1` compiles the **12-page, 864,759 B**
+- Stage 6–8 whitepaper and site: `paper/build.ps1` compiles the **12-page, 864,763 B**
   IEEEtran PDF with Tectonic 0.17.0 (`paper/copperwave.log`: 0 undefined
   references/citations, 0 overfull boxes, 0 `\tbd{}`/`[TBD]` markers; only benign Times
   font-shape/underfull warnings); `paper/generated_metrics.tex` has **301 macros**
   synchronized from JSON; PDF copied to `site/assets/copperwave.pdf`. Final
   `index.html` + `style.css` = **19,884 B** (<20,000, 116 B headroom), zero JavaScript on
   all four pages; secondary pages `studio.html` (17,671 B), `benchmarks.html` (22,095 B),
-  `guide.html` (25,434 B) and shared `pages.css` (5,876 B) add 71,076 B (90,960 B total
+  `guide.html` (25,682 B) and shared `pages.css` (6,106 B) add 71,554 B (91,438 B total
   HTML/CSS). Playwright Chromium checks at 1280/768/390 px on all four pages found zero
   horizontal overflow, zero console errors, zero failed assets, zero missing `alt` text and
   zero `<script>` tags; contrast ratios meet WCAG AA (≥4.5:1 text) and focus outlines are
@@ -823,7 +823,7 @@ assuming `V = R I`.
 ## Documentation
 
 - [`paper/copperwave.tex`](paper/copperwave.tex) / [`paper/copperwave.pdf`](paper/copperwave.pdf) —
-  12-page IEEEtran whitepaper (864,759 B; Stages 1–8, real openEMS overlays, failure/voxel
+  12-page IEEEtran whitepaper (864,763 B; Stages 1–8, real openEMS overlays, failure/voxel
   analysis, Studio GUI + public-board section and figure, VNA roadmap, architecture and
   roofline figures, reproducibility); every measured number comes from
   `paper/generated_metrics.tex` via `paper/scripts/sync_metrics.py`, and `paper/build.ps1`
@@ -844,7 +844,7 @@ assuming `V = R I`.
   structure, byte budgets, page layouts, visual language and deployment checklist.
 - [`docs/STAGE_PROMPTS.md`](docs/STAGE_PROMPTS.md) — copy-paste prompts/handoff for
   Stages 2–8 (final Stage 8 state: 94 Rust + 13 Python tests, 301 macros, 12-page paper,
-  GUI demo assets and 19,884-byte home + 71,076-byte secondary pages).
+  GUI demo assets and 19,884-byte home + 71,554-byte secondary pages).
 - [`benchmarks/README.md`](benchmarks/README.md) — Stage 1/2 runners, Stage 3 fixtures, Stage 4
   board/openEMS results, tool-bundle discovery, Stage 5 render asset notes and Stage 8
   public-board/GUI demo scripts and records.

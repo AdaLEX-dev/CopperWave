@@ -60,13 +60,16 @@ table.ref td:nth-child(2){font-family:var(--mono);font-size:12.5px;white-space:n
 .page-nav em{display:block;font:normal 13px/1.45 var(--sans);color:var(--muted);margin-top:4px}
 .page-nav a:hover em{color:var(--rule)}
 .page-nav a:last-child{text-align:right}
-.faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px 34px;margin-top:4px}
-.faq dt{font:600 15px/1.4 var(--sans)}
-.faq dd{color:var(--muted);font-size:14.5px}
+#faq{grid-template-columns:192px minmax(0,1fr)}
+.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px;margin-top:4px}
+.faq__item{min-width:0;border-top:1px solid var(--ink);padding-top:12px}
+.faq dt{font:600 15.5px/1.4 var(--sans);margin-bottom:6px}
+.faq dd{margin:0;color:var(--muted);font-size:14.5px;line-height:1.6}
+.faq code{overflow-wrap:anywhere;font-size:.86em;padding:1px 4px}
 .pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .pill-row span{display:inline-flex;padding:6px 10px;border:1px solid var(--rule);background:var(--panel);font:10.5px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .credits{font-size:12px;color:var(--muted);line-height:1.7}
 .credits a{overflow-wrap:anywhere}
-@media (max-width:900px){.page-hero{grid-template-columns:1fr;gap:26px;padding-top:42px}.page-side{border-left:0;border-top:2px solid var(--copper);padding:14px 0 0}.gallery,.gallery--three{grid-template-columns:1fr}.faq{grid-template-columns:1fr;gap:4px}.faq dd{margin-bottom:14px}.page-nav{grid-template-columns:1fr}.page-nav a:last-child{text-align:left}}
+@media (max-width:900px){.page-hero{grid-template-columns:1fr;gap:26px;padding-top:42px}.page-side{border-left:0;border-top:2px solid var(--copper);padding:14px 0 0}.gallery,.gallery--three{grid-template-columns:1fr}#faq{grid-template-columns:1fr}.faq{grid-template-columns:1fr;gap:14px}.page-nav{grid-template-columns:1fr}.page-nav a:last-child{text-align:left}}
 @media (max-width:600px){.pad-top{padding-top:40px}.steps li{grid-template-columns:34px minmax(0,1fr);gap:10px}.downloads a{width:100%;justify-content:space-between}}
 @media print{.page-nav,.downloads{display:none}}

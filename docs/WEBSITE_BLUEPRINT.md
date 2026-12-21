@@ -13,17 +13,17 @@ benchmark tables and the compiled whitepaper PDF.
 site/
 ├── index.html                 # home: hero, stats, Studio demo, field solve, performance, architecture, reproduce (11,647 B)
 ├── style.css                  # shared tokens + home styles, minified (8,237 B)
-├── pages.css                  # secondary-page components, shared (5,876 B)
+├── pages.css                  # secondary-page components, shared (6,106 B)
 ├── studio.html                # CopperWave Studio tour, demo video, screenshots, public MIFA board report (17,671 B)
 ├── benchmarks.html            # full Stage 1/2/4/5/8 tables, openEMS comparison, figures, raw records (22,095 B)
-├── guide.html                 # build/test, GUI, CLI cookbook, port maps, flags, KiCad notes, troubleshooting (25,434 B)
+├── guide.html                 # build/test, GUI, CLI cookbook, port maps, flags, KiCad notes, troubleshooting (25,682 B)
 ├── favicon.svg                # 265 B copper/cyan monogram
 ├── .nojekyll                  # GitHub Pages branch/static mode
 ├── _headers                   # Cloudflare Pages cache/security headers (all pages + pages.css + assets)
 ├── robots.txt, sitemap.xml    # crawler rules + 4-page sitemap on https://adalex-dev.github.io/CopperWave/
 ├── DEPLOYMENT.md              # exact local validation, GitHub Pages / Cloudflare Pages runbook
 └── assets/
-    ├── copperwave.pdf         # Stage 8 paper (12 pages, 864,759 B)
+    ├── copperwave.pdf         # Stage 8 paper (12 pages, 864,763 B)
     ├── wave-loop.webm/.mp4/.gif + wave-poster.png   # Stage 5 wave clip (640x640)
     ├── ez-slice.png           # Stage 1 fallback slice
     ├── gui-demo.webm          # Stage 8 live GUI demo, VP9, 1366x900, 25 fps, 28.0 s, no audio (1,062,731 B)
@@ -54,8 +54,8 @@ Deployment roots:
 | `index.html` | 11,647 B | semantic HTML5, zero JS, minified between tags |
 | `style.css` | 8,237 B | shared tokens, home + shared components, AA contrast |
 | **Home HTML + CSS** | **19,884 B** | **< 20,000 B uncompressed (116 B headroom)** |
-| Secondary pages + `pages.css` | 71,076 B | separate budget; loaded only by `studio/benchmarks/guide.html` |
-| All HTML + CSS | 90,960 B | tracked by `SiteBytes` / `PagesBytes` / `SiteTotalBytes` macros |
+| Secondary pages + `pages.css` | 71,554 B | separate budget; loaded only by `studio/benchmarks/guide.html` |
+| All HTML + CSS | 91,438 B | tracked by `SiteBytes` / `PagesBytes` / `SiteTotalBytes` macros |
 | Media/PDF assets | loaded separately | sizes verified by `sync_metrics.py` and Python tests |
 
 No npm, no framework, no analytics, no cookies, no external stylesheet/font/image

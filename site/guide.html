@@ -292,22 +292,38 @@ python benchmarks/scripts/record_gui_demo.py</code></pre>
 </div>
 <div class="section__body">
 <dl class="faq">
+<div class="faq__item">
 <dt>No Vulkan adapter is found</dt>
 <dd>Install a Vulkan 1.2+ driver for your GPU. <code>--inspect-only</code> board runs and the GUI board previews work without Vulkan, but any solve or render needs a GPU adapter.</dd>
+</div>
+<div class="faq__item">
 <dt>Studio cannot bind port 7373</dt>
 <dd>Another process is using it: pass <code>--port 8080</code> (or any free port on 127.0.0.1).</dd>
+</div>
+<div class="faq__item">
 <dt>Studio says it cannot locate the CLI</dt>
 <dd>Build both binaries into the same directory (<code>cargo build --release -p copperwave-cli --bins</code>) or pass <code>--cli path\to\copperwave.exe</code>; run from the repository root or pass <code>--workspace</code>.</dd>
+</div>
+<div class="faq__item">
 <dt>A port is rejected as outside the physical core</dt>
 <dd>Pick a cell inside the board interior, away from CPML and PEC material. Inspect resolved cells with <code>--inspect-only</code>. For vertical ports, use the dielectric layer name and <code>gap_cells: 1</code> if the cell is copper.</dd>
+</div>
+<div class="faq__item">
 <dt>ffmpeg is not found</dt>
 <dd>WebM/MP4 encoding is optional; GIF and PNG poster always work. Add ffmpeg to <code>PATH</code>, set <code>FFMPEG</code>, or pass <code>--ffmpeg</code>.</dd>
+</div>
+<div class="faq__item">
 <dt>Why does the public MIFA board show |S11| ≈ 0 dB and |S21| ≈ −70 dB?</dt>
 <dd>Ports P1/P2 straddle the unpopulated Pi matching network, so the routed board is an open circuit between them. The run validates import, solve, Touchstone export and GUI flow — it is not an antenna impedance or VNA accuracy measurement. See the <a href="studio.html#public-board">public board report</a>.</dd>
+</div>
+<div class="faq__item">
 <dt>How do I regenerate the website demo video?</dt>
 <dd>Start <code>copperwave-gui.exe --port 7373 --no-open</code>, install Python Playwright plus its ffmpeg helper, then run <code>python benchmarks/scripts/record_gui_demo.py</code>. It drives real clicks on the public MIFA board and rewrites <code>site/assets/gui-demo.*</code> and <code>benchmarks/results/gui_demo.json</code>.</dd>
+</div>
+<div class="faq__item">
 <dt>How are paper numbers kept in sync?</dt>
 <dd><code>paper/scripts/sync_metrics.py</code> reads every JSON record and site asset size, then emits <code>paper/generated_metrics.tex</code>. <code>--check</code> fails if the manuscript's macros are stale; <code>paper/build.ps1</code> runs it automatically.</dd>
+</div>
 </dl>
 </div>
 </section>
